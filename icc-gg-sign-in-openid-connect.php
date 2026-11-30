@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Plugin Name:       ICC.gg Sign-In for OpenID Connect
  * Plugin URI:        https://github.com/ivancarlosti/wordpressiccopenidclient
  * Description:       Connect to an OpenID Connect identity provider using Authorization Code Flow. Features email domain restriction and SSO.
- * Version:           3.1.5
+ * Version:           6.2.0
  * Requires at least: 5.0
  * Requires PHP:      8.2
  * Author:            ivancarlosti
@@ -293,7 +293,7 @@ class ICC_GG_Sign_In_OpenID_Connect {
 	 *
 	 * @var string
 	 */
-	const VERSION = '3.1.5';
+	const VERSION = '6.2.0';
 
 	/**
 	 * Plugin settings.
