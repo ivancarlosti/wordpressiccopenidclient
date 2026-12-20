@@ -31,6 +31,36 @@ php tests/get-redirect-to.php
 Expected output ends with `All redirect_to assertions passed.`. A non-zero exit code means the
 fallback or the string handling regressed.
 
+## JWKS validator
+
+`ICC_GG_Sign_In_OpenID_Connect_JWT_Validator` is exercised without WordPress:
+HTTP, options, transients and the object cache are stubbed, while the real
+validator and the vendored `firebase/php-jwt` verify tokens signed with a
+generated RSA key:
+
+```bash
+php tests/jwt-validator.php
+```
+
+Expected output ends with `All JWKS validator assertions passed.` The harness
+covers skipping unusable keys (EC P-521 and encryption keys), malformed JWKS
+entries, keeping the last good keys and backing off when the endpoint fails,
+the 60-second retry while no keys are stored, concurrent key storage, refetching
+an unknown `kid`, migration of the legacy transient, `Cache-Control max-age`,
+the settings-save retry reset, UTF-8-safe failure logging and rejection of
+HS256 algorithm-confusion and `alg: none` tokens.
+
+## Client wrapper claims and refresh tokens
+
+```bash
+php tests/client-wrapper.php
+```
+
+Expected output ends with `All client wrapper assertions passed.` It checks
+that a list claim such as `emails` formats as its first value (and other arrays
+count as missing), and that a refresh response without a new `refresh_token`
+keeps the stored one.
+
 ## Translations and RTL
 
 The bundled catalogs in `languages/` are compiled and validated without WordPress:
