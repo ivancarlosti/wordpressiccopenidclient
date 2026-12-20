@@ -1,3 +1,10 @@
+# [6.3.0](https://github.com/ivancarlosti/wordpressiccopenidclient/compare/v6.2.3...v6.3.0) (2026-12-20)
+
+
+### Features
+
+* **auth:** port WooCommerce login, password login and back-channel logout ([8891ea3](https://github.com/ivancarlosti/wordpressiccopenidclient/commit/8891ea37e37c48aa03437cc3039ba1f70ca03a45)), closes [#684](https://github.com/ivancarlosti/wordpressiccopenidclient/issues/684) [#716](https://github.com/ivancarlosti/wordpressiccopenidclient/issues/716) [#715](https://github.com/ivancarlosti/wordpressiccopenidclient/issues/715)
+
 ## [6.2.3](https://github.com/ivancarlosti/wordpressiccopenidclient/compare/v6.2.2...v6.2.3) (2026-12-20)
 
 
