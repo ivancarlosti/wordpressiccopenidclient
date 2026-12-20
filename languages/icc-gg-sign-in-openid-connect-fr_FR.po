@@ -338,6 +338,11 @@ msgstr "Le point de terminaison JWKS a renvoyé HTTP %d"
 msgid "Invalid JWKS format received from identity provider."
 msgstr "Format JWKS invalide reçu du fournisseur d'identité."
 
+#: includes/icc-gg-sign-in-openid-connect-jwt-validator.php:192
+#, php-format
+msgid "JWKS unavailable, next retry at %s."
+msgstr "JWKS indisponible, nouvelle tentative à %s."
+
 #: includes/icc-gg-sign-in-openid-connect-jwt-validator.php:176
 msgid "Token missing subject claim."
 msgstr "Le jeton ne contient pas de revendication de sujet (sub)."
@@ -591,10 +596,10 @@ msgid "JWKS Cache TTL (seconds)"
 msgstr "TTL du cache JWKS (secondes)"
 
 #: includes/icc-gg-sign-in-openid-connect-settings-page.php:346
-msgid "Time in seconds to cache JWKS keys. Default: 3600 (1 hour)"
-msgstr ""
-"Durée en secondes de mise en cache des clés JWKS. Par défaut : 3600 (1 "
-"heure)"
+msgid ""
+"Time in seconds to cache JWKS keys when the identity provider's response has "
+"no Cache-Control max-age. Default: 3600 (1 hour)"
+msgstr "Durée en secondes de mise en cache des clés JWKS lorsque la réponse du fournisseur d'identité ne contient pas de Cache-Control max-age. Par défaut : 3600 (1 heure)"
 
 #: includes/icc-gg-sign-in-openid-connect-settings-page.php:352
 msgid "ACR values"

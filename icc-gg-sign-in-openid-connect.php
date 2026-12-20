@@ -387,7 +387,21 @@ class ICC_GG_Sign_In_OpenID_Connect {
 		if ( is_admin() ) {
 			ICC_GG_Sign_In_OpenID_Connect_Settings_Page::register( $this->settings, $this->logger );
 			add_action( 'admin_notices', array( $this, 'admin_notice_jwks_required' ) );
+			// Runs on every save, even when nothing changed.
+			add_filter( 'pre_update_option_' . $this->settings->get_option_name(), array( $this, 'reset_jwks_retry_wait' ) );
 		}
+	}
+
+	/**
+	 * Let the next login fetch the JWKS at once after the settings are saved.
+	 *
+	 * @param mixed $value The settings being saved.
+	 *
+	 * @return mixed The settings, unchanged.
+	 */
+	public function reset_jwks_retry_wait( $value ) {
+		ICC_GG_Sign_In_OpenID_Connect_JWT_Validator::reset_retry_waits();
+		return $value;
 	}
 
 	/**

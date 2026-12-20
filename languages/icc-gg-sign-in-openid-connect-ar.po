@@ -347,6 +347,11 @@ msgstr ""
 "تم استلام تنسيق JWKS غير صالح من مزوّد "
 "الهوية."
 
+#: includes/icc-gg-sign-in-openid-connect-jwt-validator.php:192
+#, php-format
+msgid "JWKS unavailable, next retry at %s."
+msgstr "JWKS غير متاح، إعادة المحاولة التالية في %s."
+
 #: includes/icc-gg-sign-in-openid-connect-jwt-validator.php:176
 msgid "Token missing subject claim."
 msgstr "الرمز يفتقر إلى مطالبة الموضوع (sub)."
@@ -604,10 +609,10 @@ msgid "JWKS Cache TTL (seconds)"
 msgstr "مدة التخزين المؤقت لـ JWKS (ثانية)"
 
 #: includes/icc-gg-sign-in-openid-connect-settings-page.php:346
-msgid "Time in seconds to cache JWKS keys. Default: 3600 (1 hour)"
-msgstr ""
-"المدة بالثواني لتخزين مفاتيح JWKS مؤقتًا. "
-"الافتراضي: 3600 (ساعة واحدة)"
+msgid ""
+"Time in seconds to cache JWKS keys when the identity provider's response has "
+"no Cache-Control max-age. Default: 3600 (1 hour)"
+msgstr "المدة بالثواني لتخزين مفاتيح JWKS مؤقتًا عندما لا يحتوي رد مزود الهوية على Cache-Control max-age. الافتراضي: 3600 (ساعة واحدة)"
 
 #: includes/icc-gg-sign-in-openid-connect-settings-page.php:352
 msgid "ACR values"

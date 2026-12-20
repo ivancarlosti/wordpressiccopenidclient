@@ -397,6 +397,11 @@ msgstr ""
 "पहचान प्रदाता से अमान्य JWKS "
 "प्रारूप प्राप्त हुआ।"
 
+#: includes/icc-gg-sign-in-openid-connect-jwt-validator.php:192
+#, php-format
+msgid "JWKS unavailable, next retry at %s."
+msgstr "JWKS उपलब्ध नहीं है, अगला पुनः प्रयास %s पर।"
+
 #: includes/icc-gg-sign-in-openid-connect-jwt-validator.php:176
 msgid "Token missing subject claim."
 msgstr ""
@@ -684,11 +689,10 @@ msgid "JWKS Cache TTL (seconds)"
 msgstr "JWKS कैश TTL (सेकंड)"
 
 #: includes/icc-gg-sign-in-openid-connect-settings-page.php:346
-msgid "Time in seconds to cache JWKS keys. Default: 3600 (1 hour)"
-msgstr ""
-"JWKS कुंजियों को कैश करने का "
-"समय सेकंड में। डिफ़ॉल्ट: 3600 (1 "
-"घंटा)"
+msgid ""
+"Time in seconds to cache JWKS keys when the identity provider's response has "
+"no Cache-Control max-age. Default: 3600 (1 hour)"
+msgstr "जब पहचान प्रदाता की प्रतिक्रिया में Cache-Control max-age न हो, तब JWKS कुंजियों को कैश करने का समय सेकंड में। डिफ़ॉल्ट: 3600 (1 घंटा)"
 
 #: includes/icc-gg-sign-in-openid-connect-settings-page.php:352
 msgid "ACR values"

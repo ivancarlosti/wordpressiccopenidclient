@@ -343,7 +343,7 @@ class ICC_GG_Sign_In_OpenID_Connect_Settings_Page {
 			),
 			'jwks_cache_ttl' => array(
 				'title'       => __( 'JWKS Cache TTL (seconds)', 'icc-gg-sign-in-openid-connect' ),
-				'description' => __( 'Time in seconds to cache JWKS keys. Default: 3600 (1 hour)', 'icc-gg-sign-in-openid-connect' ),
+				'description' => __( 'Time in seconds to cache JWKS keys when the identity provider\'s response has no Cache-Control max-age. Default: 3600 (1 hour)', 'icc-gg-sign-in-openid-connect' ),
 				'example'     => 3600,
 				'type'        => 'number',
 				'section'     => 'client_settings',
