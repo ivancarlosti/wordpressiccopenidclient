@@ -28,6 +28,7 @@
  * @property string $login_type           How the client (login form) should provide login options.
  * @property string $login_button_text    Customizable text for the OpenID Connect login button.
  * @property int    $login_button_logo    The WordPress media attachment ID for the logo shown before the login button text.
+ * @property string $woocommerce_login    Where to add the login button on WooCommerce login forms, or auto login.
  * @property string $client_id            The ID the client will be recognized as when connecting the to Identity provider server.
  * @property string $client_secret        The secret key the IDP server expects from the client.
  * @property string $scope                The list of scopes this client should access.
@@ -55,6 +56,8 @@
  * Plugin Settings:
  *
  * @property bool $enforce_privacy          The flag to indicates whether a user us required to be authenticated to access the site.
+ * @property string $password_login         Which users must log in with OpenID Connect instead of a password.
+ * @property array  $password_login_roles   The roles still allowed to log in with a password.
  * @property bool $alternate_redirect_uri   The flag to indicate whether to use the alternative redirect URI.
  * @property bool $token_refresh_enable     The flag whether to support refresh tokens by IDPs.
  * @property bool $link_existing_users      The flag to indicate whether to link to existing WordPress-only accounts or greturn an error.
@@ -62,6 +65,7 @@
  * @property string $email_domain_restriction Space-separated list of allowed email domains or full email addresses. Empty means allow all.
  * @property bool $redirect_user_back       The flag to indicate whether to redirect the user back to the page on which they started.
  * @property bool $redirect_on_logout       The flag to indicate whether to redirect to the login screen on session expiration.
+ * @property bool $backchannel_logout       The flag to enable back-channel logout requests from the IDP.
  * @property bool $enable_logging           The flag to enable/disable logging.
  * @property int  $log_limit                The maximum number of log entries to keep.
  */
@@ -103,11 +107,15 @@ class ICC_GG_Sign_In_OpenID_Connect_Option_Settings {
 		'endpoint_jwks'             => 'OIDC_ENDPOINT_JWKS_URL',
 		'issuer'                    => 'OIDC_ISSUER',
 		'login_type'                => 'OIDC_LOGIN_TYPE',
+		'woocommerce_login'         => 'OIDC_WOOCOMMERCE_LOGIN',
 		'scope'                     => 'OIDC_CLIENT_SCOPE',
 		'create_if_does_not_exist'  => 'OIDC_CREATE_IF_DOES_NOT_EXIST',
 		'enforce_privacy'           => 'OIDC_ENFORCE_PRIVACY',
+		'password_login'            => 'OIDC_PASSWORD_LOGIN',
+		'password_login_roles'      => 'OIDC_PASSWORD_LOGIN_ROLES',
 		'link_existing_users'       => 'OIDC_LINK_EXISTING_USERS',
 		'redirect_on_logout'        => 'OIDC_REDIRECT_ON_LOGOUT',
+		'backchannel_logout'        => 'OIDC_BACKCHANNEL_LOGOUT',
 		'redirect_user_back'        => 'OIDC_REDIRECT_USER_BACK',
 		'acr_values'                => 'OIDC_ACR_VALUES',
 		'enable_logging'            => 'OIDC_ENABLE_LOGGING',
@@ -135,7 +143,8 @@ class ICC_GG_Sign_In_OpenID_Connect_Option_Settings {
 		}
 
 		if ( $granular_defaults ) {
-			$this->values = array_replace_recursive( $this->default_settings, $this->values );
+			// A saved list replaces its default list rather than being merged into it by position.
+			$this->values = array_replace( $this->default_settings, $this->values );
 		}
 	}
 

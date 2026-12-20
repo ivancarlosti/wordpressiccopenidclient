@@ -387,6 +387,43 @@ function make_token( $alg = 'RS256', $kid = 'test-key-id' ) {
 }
 
 /**
+ * Build a valid back-channel logout token payload.
+ *
+ * @param array $overrides Claims to replace or add.
+ *
+ * @return array
+ */
+function make_logout_payload( $overrides = array() ) {
+	$now = time();
+	return array_merge(
+		array(
+			'iss'    => 'https://example.com',
+			'sub'    => 'user123',
+			'aud'    => 'test-client-id',
+			'iat'    => $now,
+			'exp'    => $now + 300,
+			'jti'    => 'logout-jti-' . uniqid(),
+			'events' => array( 'http://schemas.openid.net/event/backchannel-logout' => new stdClass() ),
+		),
+		$overrides
+	);
+}
+
+/**
+ * Build a signed back-channel logout token.
+ *
+ * @param array       $overrides Claims to replace or add.
+ * @param string      $alg       Algorithm.
+ * @param string|null $kid       Key ID.
+ *
+ * @return string
+ */
+function make_logout_token( $overrides = array(), $alg = 'RS256', $kid = 'test-key-id' ) {
+	global $private_pem;
+	return JWT::encode( make_logout_payload( $overrides ), $private_pem, $alg, $kid );
+}
+
+/**
  * Create a validator.
  *
  * @param string $jwks_uri  JWKS URI.
@@ -643,6 +680,76 @@ make_validator( 'https://example.com/jwks', 3600, $logger )->validate_id_token( 
 $logged_body = $logger->entries[0][0]['body'] ?? '';
 assert_true( 1 === preg_match( '//u', $logged_body ), 'logged body is valid UTF-8' );
 assert_true( strlen( $logged_body ) <= ICC_GG_Sign_In_OpenID_Connect_JWT_Validator::LOGGED_BODY_LENGTH, 'logged body is bounded' );
+
+// 14. Back-channel logout tokens are verified and their spec claims are enforced.
+reset_storage();
+queue_http( array( make_response( make_jwks() ) ) );
+$logout = make_validator()->validate_logout_token( make_logout_token() );
+assert_true( is_array( $logout ), 'valid logout token verifies' );
+assert_same( 'user123', $logout['sub'] ?? null, 'valid logout token returns claims' );
+
+$logout_rules = array(
+	'missing-logout-event' => array( 'events' => array( 'other' => new stdClass() ) ),
+	'missing-sub-and-sid' => array( 'sub' => null, 'sid' => null ),
+	'unexpected-nonce'     => array( 'nonce' => 'n-1' ),
+	'missing-jti'          => array( 'jti' => '' ),
+	'invalid-sid'          => array( 'sid' => array( 'not-a-string' ) ),
+	'invalid-sub'          => array( 'sub' => array( 'not-a-string' ) ),
+);
+foreach ( $logout_rules as $expected_code => $overrides ) {
+	reset_storage();
+	queue_http( array( make_response( make_jwks() ) ) );
+	$result = make_validator()->validate_logout_token( make_logout_token( $overrides ) );
+	assert_true( $result instanceof WP_Error, "logout token rule {$expected_code} fails" );
+	assert_same( $expected_code, $result->get_error_code(), "logout token rule {$expected_code} error code" );
+}
+
+// A logout token with only a sid and no sub is valid.
+reset_storage();
+queue_http( array( make_response( make_jwks() ) ) );
+$sid_only = make_validator()->validate_logout_token( make_logout_token( array( 'sub' => null, 'sid' => 'sid-1' ) ) );
+assert_same( 'sid-1', $sid_only['sid'] ?? null, 'logout token with only a sid verifies' );
+
+// A value that isn't a signed JWT is refused before fetching keys.
+reset_storage();
+$before = $GLOBALS['icc_test_http_requests'];
+$result = make_validator()->validate_logout_token( 'not-a-jwt' );
+assert_same( 'invalid-logout-token', $result->get_error_code(), 'malformed logout token is refused' );
+assert_same( $before, $GLOBALS['icc_test_http_requests'], 'malformed logout token fetches no keys' );
+
+$no_alg_header = icc_b64url( json_encode( array( 'alg' => 'none' ) ) );
+$none_logout = $no_alg_header . '.' . icc_b64url( json_encode( make_logout_payload() ) ) . '.';
+reset_storage();
+queue_http( array( make_response( make_jwks() ) ) );
+$result = make_validator()->validate_logout_token( $none_logout );
+assert_same( 'jwt-verification-failed', $result->get_error_code(), 'alg:none logout token is rejected' );
+
+// A logout token needs an issuer to validate against.
+reset_storage();
+$no_issuer = new ICC_GG_Sign_In_OpenID_Connect_JWT_Validator( 'https://example.com/jwks', 'test-client-id', '', 3600, false, new ICC_GG_Sign_In_OpenID_Connect_Option_Logger() );
+$result = $no_issuer->validate_logout_token( make_logout_token() );
+assert_same( 'issuer-not-configured', $result->get_error_code(), 'logout token without configured issuer fails' );
+
+// 15. Logout tokens refuse keys past their cache lifetime, unlike ID tokens.
+reset_storage();
+$jwks = make_jwks();
+queue_http( array( make_response( $jwks ) ) );
+$validator = make_validator();
+assert_true( is_array( $validator->validate_id_token( make_token() ) ), 'initial fetch caches keys for logout check' );
+$state = get_option( state_option() );
+$state['expires'] = time() - 1;
+$state['retry_at'] = time() + 3600;
+update_option( state_option(), $state, false );
+assert_true( is_array( $validator->validate_id_token( make_token() ) ), 'ID token may still use expired stored keys during backoff' );
+$result = $validator->validate_logout_token( make_logout_token() );
+assert_same( 'jwks-keys-expired', $result->get_error_code(), 'logout token refuses expired keys during backoff' );
+
+// A forged HS256 logout token using the public key as secret is rejected.
+reset_storage();
+queue_http( array( make_response( make_jwks( false ) ) ) );
+$hs_logout = JWT::encode( make_logout_payload(), $public_pem, 'HS256', 'test-key-id' );
+$result = make_validator()->validate_logout_token( $hs_logout );
+assert_same( 'jwt-verification-failed', $result->get_error_code(), 'HS256 logout token is rejected' );
 
 if ( $failures > 0 ) {
 	echo "\n{$failures} assertion(s) failed.\n";

@@ -27,6 +27,9 @@ A WordPress plugin that provides SSO (Single Sign-On) authentication against an 
 - **Email Domain Restriction** 🔒 — Restrict login to specific email domains (e.g., `company.com`) or full email addresses (e.g., `specificuser@gmail.com`). Leave empty to allow all
 - **Token Refresh** — Automatic access token refresh for supported IDPs
 - **End Session Support** — Redirect to IDP logout endpoint on WordPress logout
+- **Back-Channel Logout** — End WordPress sessions when the IDP ends its session, with signed logout tokens and replay protection
+- **Password Login Control** — Block password logins and resets for users linked to the IDP or for roles other than the allowed ones (Application Passwords still work)
+- **WooCommerce Login** — Add the login button to WooCommerce login forms, or auto-login on My Account; WooCommerce logout also ends the IDP session
 - **Discovery Document Import** — Auto-populate settings from `.well-known/openid-configuration`
 - **Shortcodes** — `[icc_gg_sign_in_openid_connect_login_button]` and `[icc_gg_sign_in_openid_connect_auth_url]`
 - **Bundled Translations & RTL** — English, Portuguese (Brazil), Spanish (Mexico), French, Simplified Chinese, Hindi and Arabic catalogs ship with the plugin, with right-to-left rendering for Arabic
@@ -108,6 +111,7 @@ Supported IDPs:
 | **Login Type** | Button on the login form, auto SSO redirect, or button-only (no password form) |
 | **Login Button Text** | Custom text for the OpenID Connect login button |
 | **Login Button Logo** | Optional logo from the media library shown before the button text |
+| **WooCommerce Login** | Do not add, add the button to the top/bottom of WooCommerce login forms, or auto-login on My Account |
 | **Client ID** | The ID your client is recognized as by the Identity Provider |
 | **Client Secret** | The secret key the IDP expects from your client |
 | **Scope** | Space-separated list of scopes (e.g., `openid profile email`) |
@@ -118,6 +122,13 @@ Supported IDPs:
 | **JWKS URI** | JWKS endpoint for JWT signature verification (**strongly recommended**) |
 | **Issuer** | IDP issuer URL for JWT validation (auto-derived if not set) |
 
+### Authorization Settings
+
+| Setting | Description |
+|---|---|
+| **Password Login** | Allow password logins for everyone, block users linked to the IDP, or block everyone except the selected roles |
+| **Roles Allowed to Use a Password** | Roles that may still use a password when Password Login is set to "Blocked except for the roles below"; roles added later are blocked until ticked |
+
 ### User Settings
 
 | Setting | Description |
@@ -126,6 +137,7 @@ Supported IDPs:
 | **Link Existing Users** | Match IDP identities to existing WordPress accounts by email |
 | **Create user if does not exist** | Auto-create new WordPress users on first login |
 | **Redirect Back to Origin Page** | Return users to the page they were on before login |
+| **Back-Channel Logout** | End the matching WordPress session(s) when the IDP sends a signed logout token to `admin-ajax.php?action=icc-gg-sign-in-openid-connect-backchannel-logout` |
 
 ### Environment Variables / Constants
 
@@ -141,6 +153,10 @@ define( 'OIDC_ENDPOINT_LOGOUT_URL', 'https://idp.example.com/logout' );
 define( 'OIDC_ENDPOINT_JWKS_URL', 'https://idp.example.com/certs' );
 define( 'OIDC_CLIENT_SCOPE', 'openid profile email' );
 define( 'OIDC_LOGIN_TYPE', 'button' );
+define( 'OIDC_WOOCOMMERCE_LOGIN', '' ); // '', 'start', 'end' or 'auto'
+define( 'OIDC_PASSWORD_LOGIN', '' ); // '', 'linked' or 'roles'
+define( 'OIDC_PASSWORD_LOGIN_ROLES', array( 'subscriber', 'customer' ) );
+define( 'OIDC_BACKCHANNEL_LOGOUT', false );
 define( 'OIDC_EMAIL_DOMAIN_RESTRICTION', 'company.com specificuser@gmail.com partner.org' );
 define( 'OIDC_CREATE_IF_DOES_NOT_EXIST', true );
 define( 'OIDC_LINK_EXISTING_USERS', true );
@@ -176,10 +192,13 @@ The plugin provides many hooks for customization. See the main plugin file for t
 - `icc_gg_sign_in_openid_connect_login_button_text` — Customize the login button text
 - `icc_gg_sign_in_openid_connect_login_button_logo_id` — Customize the login button logo attachment ID
 - `icc_gg_sign_in_openid_connect_user_logged_in` — Action fired after successful login
+- `icc_gg_sign_in_openid_connect_backchannel_logout` — Action fired after a back-channel logout ends a user's sessions (`$user`, `$claims`)
 
 ## Security
 
 - JWKS-based JWT signature verification to prevent token forgery
+- Back-channel logout validates the signed logout token against fresh JWKS keys, enforces the logout token claims and rejects replayed `jti` values
+- Password Login does not reveal whether a supplied password was correct for a blocked account
 - Cryptographically secure state generation (`random_bytes`)
 - SSRF protection via `wp_safe_remote_*` by default
 - SSL verification bypass restricted to local development environments only

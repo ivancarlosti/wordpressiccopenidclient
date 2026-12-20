@@ -210,6 +210,10 @@ class ICC_GG_Sign_In_OpenID_Connect_Settings_Page {
 					$callback = 'do_select';
 					break;
 
+				case 'checkboxes':
+					$callback = 'do_checkboxes';
+					break;
+
 				case 'text':
 				default:
 					$callback = 'do_text_field';
@@ -268,6 +272,19 @@ class ICC_GG_Sign_In_OpenID_Connect_Settings_Page {
 				'title'       => __( 'Login Button Logo', 'icc-gg-sign-in-openid-connect' ),
 				'description' => __( 'Optional logo displayed before the text on the OpenID Connect login button. Upload or select an image from the WordPress media library.', 'icc-gg-sign-in-openid-connect' ),
 				'type'        => 'media',
+				'section'     => 'client_settings',
+			),
+			'woocommerce_login' => array(
+				'title'       => __( 'WooCommerce Login', 'icc-gg-sign-in-openid-connect' ),
+				'description' => __( 'Add the OpenID Connect login button to the WooCommerce login forms, or with Auto Login skip the My Account login form.', 'icc-gg-sign-in-openid-connect' ),
+				'type'        => 'select',
+				'options'     => array(
+					''      => __( 'Do not add', 'icc-gg-sign-in-openid-connect' ),
+					'start' => __( 'Top of the login form', 'icc-gg-sign-in-openid-connect' ),
+					'end'   => __( 'Bottom of the login form', 'icc-gg-sign-in-openid-connect' ),
+					'auto'  => __( 'Auto Login - SSO', 'icc-gg-sign-in-openid-connect' ),
+				),
+				'disabled'    => defined( 'OIDC_WOOCOMMERCE_LOGIN' ),
 				'section'     => 'client_settings',
 			),
 			'client_id'         => array(
@@ -376,6 +393,28 @@ class ICC_GG_Sign_In_OpenID_Connect_Settings_Page {
 				'disabled'    => defined( 'OIDC_ENFORCE_PRIVACY' ),
 				'section'     => 'authorization_settings',
 			),
+			'password_login'    => array(
+				'title'       => __( 'Password Login', 'icc-gg-sign-in-openid-connect' ),
+				'description' => __( 'Block password logins for some users, so they must log in with OpenID Connect. Application Passwords still work. Blocked users also can\'t reset their password, so new blocked users don\'t get the WordPress "set your password" email.', 'icc-gg-sign-in-openid-connect' ),
+				'type'        => 'select',
+				'options'     => array(
+					''       => __( 'Allowed for everyone', 'icc-gg-sign-in-openid-connect' ),
+					'linked' => __( 'Blocked for users linked to the identity provider', 'icc-gg-sign-in-openid-connect' ),
+					'roles'  => __( 'Blocked except for the roles below', 'icc-gg-sign-in-openid-connect' ),
+				),
+				'disabled'    => defined( 'OIDC_PASSWORD_LOGIN' ),
+				'section'     => 'authorization_settings',
+			),
+			'password_login_roles' => array(
+				'title'       => __( 'Roles Allowed to Use a Password', 'icc-gg-sign-in-openid-connect' ),
+				'description' => __( 'Used when Password Login is "Blocked except for the roles below". Roles added later are blocked until ticked here.', 'icc-gg-sign-in-openid-connect' ),
+				'type'        => 'checkboxes',
+				'options'     => array_map( 'translate_user_role', wp_roles()->get_names() ) + array(
+					ICC_GG_Sign_In_OpenID_Connect_Login_Form::NO_ROLE => __( 'Users with no role', 'icc-gg-sign-in-openid-connect' ),
+				),
+				'disabled'    => defined( 'OIDC_PASSWORD_LOGIN_ROLES' ),
+				'section'     => 'authorization_settings',
+			),
 			'alternate_redirect_uri'   => array(
 				'title'       => __( 'Alternate Redirect URI', 'icc-gg-sign-in-openid-connect' ),
 				'description' => __( 'Provide an alternative redirect route. Useful if your server is causing issues with the default admin-ajax method. You must flush rewrite rules after changing this setting. This can be done by saving the Permalinks settings page.', 'icc-gg-sign-in-openid-connect' ),
@@ -464,6 +503,17 @@ class ICC_GG_Sign_In_OpenID_Connect_Settings_Page {
 				'disabled'    => defined( 'OIDC_REDIRECT_USER_BACK' ),
 				'section'     => 'user_settings',
 			),
+			'backchannel_logout'   => array(
+				'title'       => __( 'Back-Channel Logout', 'icc-gg-sign-in-openid-connect' ),
+				'description' => sprintf(
+					// translators: %s is the back-channel logout URL.
+					__( 'Log users out of WordPress when the identity provider ends their session, for example when they log out elsewhere or their account is disabled. Give the identity provider this back-channel logout URL: %s', 'icc-gg-sign-in-openid-connect' ),
+					'<code>' . esc_html( admin_url( 'admin-ajax.php?action=icc-gg-sign-in-openid-connect-backchannel-logout' ) ) . '</code>'
+				),
+				'type'        => 'checkbox',
+				'disabled'    => defined( 'OIDC_BACKCHANNEL_LOGOUT' ),
+				'section'     => 'user_settings',
+			),
 			'redirect_on_logout'   => array(
 				'title'       => __( 'Redirect to the login screen when session is expired', 'icc-gg-sign-in-openid-connect' ),
 				'description' => __( 'When enabled, this will automatically redirect the user back to the WordPress login page if their access token has expired.', 'icc-gg-sign-in-openid-connect' ),
@@ -519,44 +569,53 @@ class ICC_GG_Sign_In_OpenID_Connect_Settings_Page {
 
 		// Loop through settings fields to control what we're saving.
 		foreach ( $this->settings_fields as $key => $field ) {
-			if ( isset( $input[ $key ] ) ) {
-				switch ( $field['type'] ) {
-					case 'checkbox':
-						$options[ $key ] = ( '1' === strval( $input[ $key ] ) ) ? 1 : 0;
-						break;
+			if ( 'checkboxes' === $field['type'] ) {
+				// Only keep values offered by the field. Unticked checkboxes are not submitted.
+				$values = isset( $input[ $key ] ) && is_array( $input[ $key ] ) ? $input[ $key ] : array();
+				$values = array_map( 'sanitize_text_field', array_filter( $values, 'is_scalar' ) );
+				$options[ $key ] = array_values( array_intersect( $values, array_keys( $field['options'] ?? array() ) ) );
+				continue;
+			}
 
-					case 'number':
-						$options[ $key ] = absint( $input[ $key ] );
-						break;
-
-					case 'select':
-						// Only allow values that exist in the defined options.
-						if ( isset( $field['options'][ $input[ $key ] ] ) ) {
-							$options[ $key ] = sanitize_text_field( $input[ $key ] );
-						} else {
-							$options[ $key ] = '';
-						}
-						break;
-
-					case 'media':
-						$options[ $key ] = absint( $input[ $key ] );
-						break;
-
-					case 'text':
-					default:
-						$value = trim( $input[ $key ] );
-
-						// URL fields must be sanitized with a URL-aware sanitizer.
-						if ( in_array( $key, $this->url_settings_fields, true ) ) {
-							$options[ $key ] = esc_url_raw( $value );
-						} else {
-							$options[ $key ] = sanitize_text_field( $value );
-						}
-						break;
-				}
-			} else {
-				// Unchecked checkboxes must store 0.
+			if ( ! isset( $input[ $key ] ) || ! is_scalar( $input[ $key ] ) ) {
+				// Unchecked checkboxes must store 0; array or missing values are ignored.
 				$options[ $key ] = ( 'checkbox' === $field['type'] || 'media' === $field['type'] ) ? 0 : '';
+				continue;
+			}
+
+			switch ( $field['type'] ) {
+				case 'checkbox':
+					$options[ $key ] = ( '1' === strval( $input[ $key ] ) ) ? 1 : 0;
+					break;
+
+				case 'number':
+					$options[ $key ] = absint( $input[ $key ] );
+					break;
+
+				case 'select':
+					// Only allow values that exist in the defined options.
+					if ( isset( $field['options'][ $input[ $key ] ] ) ) {
+						$options[ $key ] = sanitize_text_field( $input[ $key ] );
+					} else {
+						$options[ $key ] = '';
+					}
+					break;
+
+				case 'media':
+					$options[ $key ] = absint( $input[ $key ] );
+					break;
+
+				case 'text':
+				default:
+					$value = trim( $input[ $key ] );
+
+					// URL fields must be sanitized with a URL-aware sanitizer.
+					if ( in_array( $key, $this->url_settings_fields, true ) ) {
+						$options[ $key ] = esc_url_raw( $value );
+					} else {
+						$options[ $key ] = sanitize_text_field( $value );
+					}
+					break;
 			}
 		}
 
@@ -772,6 +831,33 @@ class ICC_GG_Sign_In_OpenID_Connect_Settings_Page {
 				<option value="<?php print esc_attr( $value ); ?>" <?php selected( $value, $current_value ); ?>><?php print esc_html( $text ); ?></option>
 			<?php endforeach; ?>
 		</select>
+		<?php
+		$this->do_field_description( $field );
+	}
+
+	/**
+	 * Output a list of checkboxes, saved as an array of the ticked values.
+	 *
+	 * @param array $field The settings field definition array.
+	 *
+	 * @return void
+	 */
+	public function do_checkboxes( $field ) {
+		$current_values = (array) $this->settings->{ $field['key'] };
+		?>
+		<fieldset>
+			<legend class="screen-reader-text"><span><?php print esc_html( $field['title'] ); ?></span></legend>
+			<?php foreach ( $field['options'] as $value => $text ) : ?>
+				<label>
+					<input type="checkbox"
+						name="<?php print esc_attr( $field['name'] ); ?>[]"
+						value="<?php print esc_attr( $value ); ?>"
+						<?php checked( in_array( $value, $current_values, true ) ); ?>
+						<?php disabled( ! empty( $field['disabled'] ) ); ?>>
+					<?php print esc_html( $text ); ?>
+				</label><br>
+			<?php endforeach; ?>
+		</fieldset>
 		<?php
 		$this->do_field_description( $field );
 	}

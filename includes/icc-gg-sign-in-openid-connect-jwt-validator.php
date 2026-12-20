@@ -69,6 +69,13 @@ class ICC_GG_Sign_In_OpenID_Connect_JWT_Validator {
 	const REFRESH_MAX_INTERVAL = 86400;
 
 	/**
+	 * Clock skew allowed when checking the exp and iat claims, in seconds.
+	 *
+	 * @var int
+	 */
+	const ALLOWED_CLOCK_SKEW = 60;
+
+	/**
 	 * How much of a failed JWKS response body to log, in bytes.
 	 *
 	 * @var int
@@ -164,12 +171,13 @@ class ICC_GG_Sign_In_OpenID_Connect_JWT_Validator {
 	 * NO_KEYS_RETRY_DELAY while none are. A longer Retry-After from the IDP
 	 * extends the wait, up to RETRY_AFTER_MAX (RETRY_MAX_DELAY without keys).
 	 *
-	 * @param bool $refresh Fetch again before the cache expires, as when the token's key isn't cached.
-	 *                      At most once per REFRESH_MIN_INTERVAL.
+	 * @param bool $refresh       Fetch again before the cache expires, as when the token's key isn't cached.
+	 *                            At most once per REFRESH_MIN_INTERVAL.
+	 * @param bool $require_fresh Never return keys past their cache lifetime, even when they can't be fetched again.
 	 *
 	 * @return array|WP_Error The JWKS array, or WP_Error when no keys are available.
 	 */
-	private function fetch_jwks( $refresh = false ) {
+	private function fetch_jwks( $refresh = false, $require_fresh = false ) {
 		$state = $this->get_jwks_state();
 		$now = time();
 		$has_keys = ! empty( $state['jwks'] );
@@ -177,13 +185,13 @@ class ICC_GG_Sign_In_OpenID_Connect_JWT_Validator {
 		if ( $has_keys ) {
 			$fresh = 0 === $state['expires'] || $now < $state['expires'];
 			if ( $refresh ? $now - $state['fetched'] < self::REFRESH_MIN_INTERVAL : $fresh ) {
-				return $state['jwks'];
+				return $this->get_stored_jwks( $state, $now, $require_fresh );
 			}
 		}
 
 		if ( $now < $state['retry_at'] ) {
 			if ( $has_keys ) {
-				return $state['jwks'];
+				return $this->get_stored_jwks( $state, $now, $require_fresh );
 			}
 
 			$this->logger->log(
@@ -206,7 +214,7 @@ class ICC_GG_Sign_In_OpenID_Connect_JWT_Validator {
 			// Another request may have stored new keys while this one waited for the IDP.
 			$latest = $this->get_jwks_state( true );
 			if ( $latest['fetched'] > $state['fetched'] && ! empty( $latest['jwks'] ) ) {
-				return $latest['jwks'];
+				return $this->get_stored_jwks( $latest, $now, $require_fresh );
 			}
 
 			++$latest['failures'];
@@ -225,7 +233,7 @@ class ICC_GG_Sign_In_OpenID_Connect_JWT_Validator {
 			$latest['retry_at'] = $now + $delay;
 			$this->save_jwks_state( $latest );
 
-			return ! empty( $latest['jwks'] ) ? $latest['jwks'] : $result;
+			return ! empty( $latest['jwks'] ) ? $this->get_stored_jwks( $latest, $now, $require_fresh ) : $result;
 		}
 
 		// The IDP's max-age, within our bounds, wins over the setting. A TTL of 0 or less in the setting never expires.
@@ -248,6 +256,29 @@ class ICC_GG_Sign_In_OpenID_Connect_JWT_Validator {
 		);
 
 		return $result['jwks'];
+	}
+
+	/**
+	 * The stored keys, unless only keys within their cache lifetime may be used and these have expired.
+	 *
+	 * @param array $state         The stored JWKS state.
+	 * @param int   $now           The current time.
+	 * @param bool  $require_fresh Refuse keys past their cache lifetime.
+	 *
+	 * @return array|WP_Error The JWKS array, or WP_Error when the keys have expired.
+	 */
+	private function get_stored_jwks( $state, $now, $require_fresh ) {
+		$fresh = 0 === $state['expires'] || $now < $state['expires'];
+		if ( $require_fresh && ! $fresh ) {
+			$error = new WP_Error(
+				'jwks-keys-expired',
+				__( 'The identity provider\'s keys have expired and could not be fetched again.', 'icc-gg-sign-in-openid-connect' )
+			);
+			$this->logger->log( $error, 'jwks-keys-expired' );
+			return $error;
+		}
+
+		return $state['jwks'];
 	}
 
 	/**
@@ -532,12 +563,13 @@ class ICC_GG_Sign_In_OpenID_Connect_JWT_Validator {
 	 * Validate JWT claims.
 	 *
 	 * @param object $decoded_jwt The decoded JWT payload.
+	 * @param bool   $require_sub Whether the token must have a subject claim.
 	 *
 	 * @return true|WP_Error True if valid, WP_Error on failure.
 	 */
-	private function validate_jwt_claims( $decoded_jwt ) {
+	private function validate_jwt_claims( $decoded_jwt, $require_sub = true ) {
 		// Validate subject (sub) claim.
-		if ( ! isset( $decoded_jwt->sub ) || empty( $decoded_jwt->sub ) ) {
+		if ( $require_sub && ( ! isset( $decoded_jwt->sub ) || empty( $decoded_jwt->sub ) ) ) {
 			return new WP_Error(
 				'missing-sub',
 				__( 'Token missing subject claim.', 'icc-gg-sign-in-openid-connect' )
@@ -831,7 +863,7 @@ class ICC_GG_Sign_In_OpenID_Connect_JWT_Validator {
 	private function check_token_key_was_not_skipped( $token_kid, $keys, $skipped_keys ) {
 		if ( is_string( $token_kid ) && ! isset( $keys[ $token_kid ] ) && isset( $skipped_keys[ $token_kid ] ) ) {
 			throw new UnexpectedValueException(
-				sprintf( 'the ID token is signed with key "%s", which can\'t be used: %s', esc_html( $token_kid ), esc_html( $skipped_keys[ $token_kid ] ) )
+				sprintf( 'the token is signed with key "%s", which can\'t be used: %s', esc_html( $token_kid ), esc_html( $skipped_keys[ $token_kid ] ) )
 			);
 		}
 	}
@@ -844,6 +876,115 @@ class ICC_GG_Sign_In_OpenID_Connect_JWT_Validator {
 	 * @return array|WP_Error Array of claims if valid, WP_Error on failure.
 	 */
 	public function validate_id_token( $id_token ) {
+		$decoded_jwt = $this->decode_jwt( $id_token );
+		if ( is_wp_error( $decoded_jwt ) ) {
+			return $decoded_jwt;
+		}
+
+		// Validate additional claims.
+		$claims_valid = $this->validate_jwt_claims( $decoded_jwt );
+		if ( is_wp_error( $claims_valid ) ) {
+			$this->logger->log( $claims_valid, 'jwt-claims-invalid' );
+			return $claims_valid;
+		}
+
+		// Convert stdClass to array for consistency with existing code.
+		return json_decode( json_encode( $decoded_jwt ), true );
+	}
+
+	/**
+	 * Validate and verify a back-channel logout token.
+	 *
+	 * A logout token arrives directly from the IDP, not over the plugin's own
+	 * TLS connection to it, so its signature is its only protection: it is only
+	 * verified with keys within their cache lifetime.
+	 *
+	 * @see https://openid.net/specs/openid-connect-backchannel-1_0.html#Validation
+	 *
+	 * @param string $logout_token The JWT logout token to validate.
+	 *
+	 * @return array|WP_Error Array of claims if valid, WP_Error on failure.
+	 */
+	public function validate_logout_token( $logout_token ) {
+		// Anyone can send a logout token, so refuse one that isn't shaped like a JWT before fetching keys.
+		$header = is_string( $logout_token ) && 3 === count( explode( '.', $logout_token ) ) ? $this->get_jwt_header( $logout_token ) : null;
+		if ( ! isset( $header['alg'] ) || ! is_string( $header['alg'] ) ) {
+			$error = new WP_Error( 'invalid-logout-token', __( 'Logout token is not a signed JWT.', 'icc-gg-sign-in-openid-connect' ) );
+			$this->logger->log( $error, 'logout-token-invalid' );
+			return $error;
+		}
+
+		// The spec requires checking the issuer, so a logout token needs one to check against.
+		if ( empty( $this->issuer ) ) {
+			$error = new WP_Error( 'issuer-not-configured', __( 'Logout tokens need an issuer to check against. Set the Issuer setting.', 'icc-gg-sign-in-openid-connect' ) );
+			$this->logger->log( $error, 'logout-token-invalid' );
+			return $error;
+		}
+
+		$decoded_jwt = $this->decode_jwt( $logout_token, true );
+		if ( is_wp_error( $decoded_jwt ) ) {
+			return $decoded_jwt;
+		}
+
+		// A logout token may identify the user by sub, sid or both.
+		$claims_valid = $this->validate_jwt_claims( $decoded_jwt, false );
+		if ( ! is_wp_error( $claims_valid ) ) {
+			$claims_valid = $this->validate_logout_token_claims( $decoded_jwt );
+		}
+		if ( is_wp_error( $claims_valid ) ) {
+			$this->logger->log( $claims_valid, 'logout-token-invalid' );
+			return $claims_valid;
+		}
+
+		return json_decode( json_encode( $decoded_jwt ), true );
+	}
+
+	/**
+	 * Validate the claims specific to a back-channel logout token.
+	 *
+	 * @param object $decoded_jwt The decoded JWT payload.
+	 *
+	 * @return true|WP_Error True if valid, WP_Error on failure.
+	 */
+	private function validate_logout_token_claims( $decoded_jwt ) {
+		$logout_event = 'http://schemas.openid.net/event/backchannel-logout';
+		if ( ! isset( $decoded_jwt->events ) || ! is_object( $decoded_jwt->events ) || ! isset( $decoded_jwt->events->{ $logout_event } ) || ! is_object( $decoded_jwt->events->{ $logout_event } ) ) {
+			return new WP_Error( 'missing-logout-event', __( 'Logout token missing back-channel logout event.', 'icc-gg-sign-in-openid-connect' ) );
+		}
+
+		if ( empty( $decoded_jwt->sub ) && empty( $decoded_jwt->sid ) ) {
+			return new WP_Error( 'missing-sub-and-sid', __( 'Logout token missing both subject and session ID claims.', 'icc-gg-sign-in-openid-connect' ) );
+		}
+
+		// Like ID tokens, the sub must be a string or an integer.
+		if ( isset( $decoded_jwt->sub ) && ! is_string( $decoded_jwt->sub ) && ! is_int( $decoded_jwt->sub ) ) {
+			return new WP_Error( 'invalid-sub', __( 'Logout token subject claim must be a string or integer.', 'icc-gg-sign-in-openid-connect' ) );
+		}
+
+		if ( isset( $decoded_jwt->sid ) && ! is_string( $decoded_jwt->sid ) ) {
+			return new WP_Error( 'invalid-sid', __( 'Logout token session ID claim must be a string.', 'icc-gg-sign-in-openid-connect' ) );
+		}
+
+		if ( isset( $decoded_jwt->nonce ) ) {
+			return new WP_Error( 'unexpected-nonce', __( 'Logout token must not contain a nonce claim.', 'icc-gg-sign-in-openid-connect' ) );
+		}
+
+		if ( empty( $decoded_jwt->jti ) || ! is_string( $decoded_jwt->jti ) ) {
+			return new WP_Error( 'missing-jti', __( 'Logout token missing JWT ID claim.', 'icc-gg-sign-in-openid-connect' ) );
+		}
+
+		return true;
+	}
+
+	/**
+	 * Verify a JWT's signature against the JWKS and decode it.
+	 *
+	 * @param string $jwt                The JWT to verify.
+	 * @param bool   $require_fresh_keys Only use keys within their cache lifetime.
+	 *
+	 * @return object|WP_Error The decoded JWT payload, WP_Error on failure.
+	 */
+	private function decode_jwt( $jwt, $require_fresh_keys = false ) {
 		// Check if JWKS URI is configured.
 		if ( empty( $this->jwks_uri ) ) {
 			$error = new WP_Error(
@@ -855,15 +996,15 @@ class ICC_GG_Sign_In_OpenID_Connect_JWT_Validator {
 		}
 
 		// Fetch JWKS.
-		$jwks = $this->fetch_jwks();
+		$jwks = $this->fetch_jwks( false, $require_fresh_keys );
 		if ( is_wp_error( $jwks ) ) {
 			return $jwks;
 		}
 
 		// The IDP may have rotated its keys since they were cached.
-		$token_kid = $this->get_jwt_header_kid( $id_token );
+		$token_kid = $this->get_jwt_header_kid( $jwt );
 		if ( is_string( $token_kid ) && ! $this->jwks_has_kid( $jwks, $token_kid ) ) {
-			$jwks = $this->fetch_jwks( true );
+			$jwks = $this->fetch_jwks( true, $require_fresh_keys );
 			if ( is_wp_error( $jwks ) ) {
 				return $jwks;
 			}
@@ -872,7 +1013,7 @@ class ICC_GG_Sign_In_OpenID_Connect_JWT_Validator {
 		// Enrich JWKS with algorithm from JWT header if keys are missing "alg".
 		// This ensures compatibility with providers like Microsoft Entra ID that
 		// don't include "alg" in their JWKS.
-		$jwks = $this->enrich_jwks_with_alg( $jwks, $id_token );
+		$jwks = $this->enrich_jwks_with_alg( $jwks, $jwt );
 
 		// Verify JWT signature and decode.
 		try {
@@ -891,8 +1032,14 @@ class ICC_GG_Sign_In_OpenID_Connect_JWT_Validator {
 
 			// Decode and verify JWT signature.
 			// The JWT library will automatically validate exp, nbf, and signature.
-			$decoded_jwt = JWT::decode( $id_token, $keys );
-
+			// JWT::$leeway is shared with other code using the library, so restore it afterwards.
+			$previous_leeway = JWT::$leeway;
+			JWT::$leeway = max( (int) $previous_leeway, self::ALLOWED_CLOCK_SKEW );
+			try {
+				return JWT::decode( $jwt, $keys );
+			} finally {
+				JWT::$leeway = $previous_leeway;
+			}
 		} catch ( Throwable $e ) {
 			$error = new WP_Error(
 				'jwt-verification-failed',
@@ -905,15 +1052,5 @@ class ICC_GG_Sign_In_OpenID_Connect_JWT_Validator {
 			$this->logger->log( $error, 'jwt-verification-failed' );
 			return $error;
 		}
-
-		// Validate additional claims.
-		$claims_valid = $this->validate_jwt_claims( $decoded_jwt );
-		if ( is_wp_error( $claims_valid ) ) {
-			$this->logger->log( $claims_valid, 'jwt-claims-invalid' );
-			return $claims_valid;
-		}
-
-		// Convert stdClass to array for consistency with existing code.
-		return json_decode( json_encode( $decoded_jwt ), true );
 	}
 }

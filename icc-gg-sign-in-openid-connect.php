@@ -67,10 +67,14 @@ Notes
   - [[BLOG_DB_PREFIX]]icc-gg-sign-in-openid-connect-last-id-token-claim - the user's most recent id_token claim, decoded
   - [[BLOG_DB_PREFIX]]icc-gg-sign-in-openid-connect-last-user-claim     - the user's most recent user_claim
   - [[BLOG_DB_PREFIX]]icc-gg-sign-in-openid-connect-last-token-response - the user's most recent token response
+  - session_tokens: WordPress sessions started with OpenID Connect store the IDP's session ID under icc-gg-sign-in-openid-connect-sid
 
   Options
   - icc_gg_sign_in_openid_connect_settings     - plugin settings
   - icc-gg-sign-in-openid-connect-valid-states - locally stored generated states
+
+  Transients
+  - icc-gg-sign-in-openid-connect-logout-<md5 of jti> - used back-channel logout tokens, kept until they expire
 */
 
 
@@ -661,6 +665,7 @@ class ICC_GG_Sign_In_OpenID_Connect {
 				'login_type'           => defined( 'OIDC_LOGIN_TYPE' ) ? OIDC_LOGIN_TYPE : 'button',
 				'login_button_text'    => '',
 				'login_button_logo'    => 0,
+				'woocommerce_login'    => defined( 'OIDC_WOOCOMMERCE_LOGIN' ) ? OIDC_WOOCOMMERCE_LOGIN : '',
 				'client_id'            => defined( 'OIDC_CLIENT_ID' ) ? OIDC_CLIENT_ID : '',
 				'client_secret'        => defined( 'OIDC_CLIENT_SECRET' ) ? OIDC_CLIENT_SECRET : '',
 				'scope'                => defined( 'OIDC_CLIENT_SCOPE' ) ? OIDC_CLIENT_SCOPE : '',
@@ -685,6 +690,8 @@ class ICC_GG_Sign_In_OpenID_Connect {
 
 				// Plugin settings.
 				'enforce_privacy'          => defined( 'OIDC_ENFORCE_PRIVACY' ) ? intval( OIDC_ENFORCE_PRIVACY ) : 0,
+				'password_login'           => defined( 'OIDC_PASSWORD_LOGIN' ) ? OIDC_PASSWORD_LOGIN : '',
+				'password_login_roles'     => defined( 'OIDC_PASSWORD_LOGIN_ROLES' ) ? (array) OIDC_PASSWORD_LOGIN_ROLES : array( 'subscriber', 'customer' ),
 				'alternate_redirect_uri'   => 0,
 				'token_refresh_enable'     => 1,
 				'link_existing_users'      => defined( 'OIDC_LINK_EXISTING_USERS' ) ? intval( OIDC_LINK_EXISTING_USERS ) : 0,
@@ -692,6 +699,7 @@ class ICC_GG_Sign_In_OpenID_Connect {
 				'email_domain_restriction' => defined( 'OIDC_EMAIL_DOMAIN_RESTRICTION' ) ? OIDC_EMAIL_DOMAIN_RESTRICTION : '',
 				'redirect_user_back'       => defined( 'OIDC_REDIRECT_USER_BACK' ) ? intval( OIDC_REDIRECT_USER_BACK ) : 0,
 				'redirect_on_logout'       => defined( 'OIDC_REDIRECT_ON_LOGOUT' ) ? intval( OIDC_REDIRECT_ON_LOGOUT ) : 1,
+				'backchannel_logout'       => defined( 'OIDC_BACKCHANNEL_LOGOUT' ) ? intval( OIDC_BACKCHANNEL_LOGOUT ) : 0,
 				'enable_logging'           => defined( 'OIDC_ENABLE_LOGGING' ) ? intval( OIDC_ENABLE_LOGGING ) : 0,
 				'log_limit'                => defined( 'OIDC_LOG_LIMIT' ) ? intval( OIDC_LOG_LIMIT ) : 1000,
 				'two_factor_bypass'        => defined( 'OIDC_2FA_BYPASS' ) ? OIDC_2FA_BYPASS : 'none',

@@ -36,6 +36,20 @@ class ICC_GG_Sign_In_OpenID_Connect_Client_Wrapper {
 	const COOKIE_TOKEN_REFRESH_KEY = 'icc-gg-sign-in-openid-connect-refresh';
 
 	/**
+	 * The ID of the user who logged out in this request, for the WooCommerce logout redirect.
+	 *
+	 * @var int
+	 */
+	private $logged_out_user_id = 0;
+
+	/**
+	 * The session key for the identity provider's session ID (sid), used by back-channel logout.
+	 *
+	 * @var string
+	 */
+	const SESSION_ID_KEY = 'icc-gg-sign-in-openid-connect-sid';
+
+	/**
 	 * The client object instance.
 	 *
 	 * @var ICC_GG_Sign_In_OpenID_Connect_Client
@@ -94,6 +108,10 @@ class ICC_GG_Sign_In_OpenID_Connect_Client_Wrapper {
 		if ( $settings->endpoint_end_session ) {
 			add_filter( 'allowed_redirect_hosts', array( $client_wrapper, 'update_allowed_redirect_hosts' ), 99, 1 );
 			add_filter( 'logout_redirect', array( $client_wrapper, 'get_end_session_logout_redirect_url' ), 99, 3 );
+
+			// WooCommerce logs out with wp_logout() and its own redirect, which skips logout_redirect.
+			add_action( 'wp_logout', array( $client_wrapper, 'remember_logged_out_user' ) );
+			add_filter( 'woocommerce_logout_default_redirect_url', array( $client_wrapper, 'get_woocommerce_end_session_logout_redirect_url' ), 99 );
 		}
 
 		// Alter the requests according to settings.
@@ -111,6 +129,12 @@ class ICC_GG_Sign_In_OpenID_Connect_Client_Wrapper {
 			 */
 			add_action( 'wp_ajax_icc-gg-sign-in-openid-connect-authorize', array( $client_wrapper, 'authentication_request_callback' ) );
 			add_action( 'wp_ajax_nopriv_icc-gg-sign-in-openid-connect-authorize', array( $client_wrapper, 'authentication_request_callback' ) );
+
+			// Back-channel logout requests sent server to server by the identity provider.
+			if ( $settings->backchannel_logout ) {
+				add_action( 'wp_ajax_icc-gg-sign-in-openid-connect-backchannel-logout', array( $client_wrapper, 'backchannel_logout_request_callback' ) );
+				add_action( 'wp_ajax_nopriv_icc-gg-sign-in-openid-connect-backchannel-logout', array( $client_wrapper, 'backchannel_logout_request_callback' ) );
+			}
 		}
 
 		if ( $settings->alternate_redirect_uri ) {
@@ -372,6 +396,37 @@ class ICC_GG_Sign_In_OpenID_Connect_Client_Wrapper {
 
 		$allowed[] = $host;
 		return $allowed;
+	}
+
+	/**
+	 * Remember the user who logged out, so the WooCommerce logout redirect can end their session.
+	 *
+	 * @param int $user_id The ID of the user who logged out.
+	 *
+	 * @return void
+	 */
+	public function remember_logged_out_user( $user_id ) {
+		$this->logged_out_user_id = (int) $user_id;
+	}
+
+	/**
+	 * Implements filter woocommerce_logout_default_redirect_url.
+	 *
+	 * After a WooCommerce logout, sends the user to the identity provider's end session
+	 * endpoint, like a WordPress logout. WooCommerce also uses this filter to build its
+	 * logout links, so the URL is only changed once a user has logged out.
+	 *
+	 * @param string $redirect_url The URL WooCommerce redirects to after logging out.
+	 *
+	 * @return string
+	 */
+	public function get_woocommerce_end_session_logout_redirect_url( $redirect_url ) {
+		$user = get_userdata( $this->logged_out_user_id );
+		if ( ! $user ) {
+			return $redirect_url;
+		}
+
+		return $this->get_end_session_logout_redirect_url( $redirect_url, $redirect_url, $user );
 	}
 
 	/**
@@ -845,6 +900,13 @@ class ICC_GG_Sign_In_OpenID_Connect_Client_Wrapper {
 		// Save the refresh token in the session.
 		$this->save_refresh_token( $manager, $token, $token_response );
 
+		// Save the identity provider's session ID, so back-channel logout can end this session.
+		if ( ! empty( $id_token_claim['sid'] ) ) {
+			$session = $manager->get( $token );
+			$session[ self::SESSION_ID_KEY ] = $id_token_claim['sid'];
+			$manager->update( $token, $session );
+		}
+
 		// Allow integrations to temporarily alter the login flow (e.g. skip a local 2FA prompt).
 		do_action( 'icc_gg_sign_in_openid_connect_before_login', $user );
 
@@ -883,6 +945,213 @@ class ICC_GG_Sign_In_OpenID_Connect_Client_Wrapper {
 
 		$manager->update( $token, $session );
 		return;
+	}
+
+	/**
+	 * Handle a back-channel logout request from the identity provider.
+	 *
+	 * Replies 200 when the logout token is valid and 400 when it isn't.
+	 *
+	 * @see https://openid.net/specs/openid-connect-backchannel-1_0.html#BCRequest
+	 *
+	 * @return void
+	 */
+	public function backchannel_logout_request_callback() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- The logout token is a signed JWT, verified before use.
+		$logout_token = isset( $_POST['logout_token'] ) && is_string( $_POST['logout_token'] ) ? sanitize_text_field( wp_unslash( $_POST['logout_token'] ) ) : '';
+
+		list( $status, $body ) = $this->get_backchannel_logout_response( $logout_token );
+
+		nocache_headers();
+		wp_send_json( $body, $status );
+	}
+
+	/**
+	 * Process a back-channel logout token and build the response.
+	 *
+	 * Anyone can call the endpoint, so an invalid token gets a generic error;
+	 * the reason is only logged.
+	 *
+	 * @param string $logout_token The JWT logout token.
+	 *
+	 * @return array The HTTP status code and the JSON body.
+	 */
+	public function get_backchannel_logout_response( $logout_token ) {
+		$result = $this->backchannel_logout( $logout_token );
+
+		if ( is_wp_error( $result ) ) {
+			$this->logger->log( $result, 'backchannel-logout' );
+			return array(
+				400,
+				array(
+					'error'             => 'invalid_request',
+					'error_description' => __( 'The logout token is invalid.', 'icc-gg-sign-in-openid-connect' ),
+				),
+			);
+		}
+
+		return array( 200, array() );
+	}
+
+	/**
+	 * End the WordPress sessions named by a back-channel logout token.
+	 *
+	 * With a sid, only the matching sessions are ended, and a sid that matches no
+	 * session ends nothing: that session has already ended. With only a sub, all
+	 * of that user's sessions are ended.
+	 *
+	 * @param string $logout_token The JWT logout token.
+	 *
+	 * @return true|WP_Error True when the token is valid, WP_Error otherwise.
+	 */
+	public function backchannel_logout( $logout_token ) {
+		$claims = $this->client->validate_logout_token( $logout_token );
+		if ( is_wp_error( $claims ) ) {
+			return $claims;
+		}
+
+		// Reject a logout token that has already been used.
+		$replay_key = 'icc-gg-sign-in-openid-connect-logout-' . md5( $claims['jti'] );
+		if ( get_transient( $replay_key ) ) {
+			return new WP_Error( 'logout-token-replayed', __( 'Logout token has already been used.', 'icc-gg-sign-in-openid-connect' ) );
+		}
+		// Remember it for as long as it could still be accepted, which includes the allowed clock skew.
+		set_transient( $replay_key, 1, max( MINUTE_IN_SECONDS, intval( $claims['exp'] ?? 0 ) - time() + ICC_GG_Sign_In_OpenID_Connect_JWT_Validator::ALLOWED_CLOCK_SKEW ) );
+
+		$sid  = $claims['sid'] ?? '';
+		$user = ! empty( $claims['sub'] ) ? $this->get_user_by_identity( (string) $claims['sub'] ) : $this->get_user_by_session_id( $sid );
+
+		// A user who isn't on this site has nothing to log out of.
+		if ( ! $user ) {
+			return true;
+		}
+
+		$manager = WP_Session_Tokens::get_instance( $user->ID );
+		if ( ! $sid ) {
+			$manager->destroy_all();
+		} elseif ( $manager instanceof WP_User_Meta_Session_Tokens ) {
+			if ( ! $this->destroy_session_by_id( $user->ID, $sid ) ) {
+				return true;
+			}
+		} else {
+			// Sessions kept outside user meta can't be searched by sid, so end them all.
+			$manager->destroy_all();
+		}
+
+		$this->logger->log( "Back-channel logout for: {$user->user_login} (ID: {$user->ID})", 'backchannel-logout-success' );
+
+		/**
+		 * Fires after a back-channel logout has ended a user's sessions.
+		 *
+		 * @param WP_User $user   The user who was logged out.
+		 * @param array   $claims The logout token claims.
+		 */
+		do_action( 'icc_gg_sign_in_openid_connect_backchannel_logout', $user, $claims );
+
+		return true;
+	}
+
+	/**
+	 * Find the user with a session started by the given identity provider session ID.
+	 *
+	 * The text search can also match other session data, such as a user agent
+	 * containing the sid, so each candidate is checked for an exact match.
+	 *
+	 * @param string $sid The identity provider's session ID.
+	 *
+	 * @return false|WP_User
+	 */
+	private function get_user_by_session_id( $sid ) {
+		if ( empty( $sid ) ) {
+			return false;
+		}
+
+		$user_ids = get_users(
+			array(
+				'fields'     => 'ID',
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Only runs for logout tokens without a sub.
+				'meta_query' => array(
+					array(
+						'key'     => 'session_tokens',
+						'value'   => '"' . $sid . '"',
+						'compare' => 'LIKE',
+					),
+				),
+			)
+		);
+
+		foreach ( $user_ids as $user_id ) {
+			if ( $this->user_has_session_id( (int) $user_id, $sid ) ) {
+				return get_user_by( 'id', (int) $user_id );
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Check whether one of the user's sessions was started by the given identity provider session ID.
+	 *
+	 * @param int    $user_id The user ID.
+	 * @param string $sid     The identity provider's session ID.
+	 *
+	 * @return bool
+	 */
+	private function user_has_session_id( $user_id, $sid ) {
+		$sessions = get_user_meta( $user_id, 'session_tokens', true );
+		if ( ! is_array( $sessions ) ) {
+			return false;
+		}
+
+		foreach ( $sessions as $session ) {
+			if ( is_array( $session ) && $this->session_has_id( $session, $sid ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Check whether a session was started by the given identity provider session ID.
+	 *
+	 * Compared as strings, since the sid is stored as it came in the ID token.
+	 *
+	 * @param array  $session The session data.
+	 * @param string $sid     The identity provider's session ID.
+	 *
+	 * @return bool
+	 */
+	private function session_has_id( $session, $sid ) {
+		return isset( $session[ self::SESSION_ID_KEY ] ) && is_scalar( $session[ self::SESSION_ID_KEY ] ) && (string) $session[ self::SESSION_ID_KEY ] === $sid;
+	}
+
+	/**
+	 * End only the user's sessions that were started by the given identity provider session ID.
+	 *
+	 * @param int    $user_id The user ID.
+	 * @param string $sid     The identity provider's session ID.
+	 *
+	 * @return bool Whether a matching session was found and ended.
+	 */
+	private function destroy_session_by_id( $user_id, $sid ) {
+		$sessions = get_user_meta( $user_id, 'session_tokens', true );
+		if ( ! is_array( $sessions ) ) {
+			return false;
+		}
+
+		$remaining = array_filter(
+			$sessions,
+			function ( $session ) use ( $sid ) {
+				return ! is_array( $session ) || ! $this->session_has_id( $session, $sid );
+			}
+		);
+		if ( count( $remaining ) === count( $sessions ) ) {
+			return false;
+		}
+
+		update_user_meta( $user_id, 'session_tokens', $remaining );
+		return true;
 	}
 
 	/**

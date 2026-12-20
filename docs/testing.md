@@ -48,7 +48,33 @@ entries, keeping the last good keys and backing off when the endpoint fails,
 the 60-second retry while no keys are stored, concurrent key storage, refetching
 an unknown `kid`, migration of the legacy transient, `Cache-Control max-age`,
 the settings-save retry reset, UTF-8-safe failure logging and rejection of
-HS256 algorithm-confusion and `alg: none` tokens.
+HS256 algorithm-confusion and `alg: none` tokens. It also covers back-channel
+logout token validation (signature, issuer, required claims, no `nonce`, `jti`)
+and refusal to verify logout tokens with keys past their cache lifetime.
+
+## Login form (password login and WooCommerce)
+
+```bash
+php tests/login-form.php
+```
+
+Expected output ends with `All login form assertions passed.` It checks the
+Password Login rules (linked users, allowed roles, users with no role, no
+distinction between a right and wrong password for blocked accounts, per-login
+Application Password exemption and password reset blocking) and the
+WooCommerce login button, auto-login, logout redirect and hook registration.
+
+## Settings loading and sanitization
+
+```bash
+php tests/settings.php
+```
+
+Expected output ends with `All settings assertions passed.` It checks that
+saved lists replace their defaults, constant-backed settings override saved
+values and are not saved back, array values cannot leak into scalar settings,
+and the new checkboxes, WooCommerce, Password Login and Back-Channel Logout
+fields are registered.
 
 ## Client wrapper claims and refresh tokens
 
@@ -58,8 +84,10 @@ php tests/client-wrapper.php
 
 Expected output ends with `All client wrapper assertions passed.` It checks
 that a list claim such as `emails` formats as its first value (and other arrays
-count as missing), and that a refresh response without a new `refresh_token`
-keeps the stored one.
+count as missing), that a refresh response without a new `refresh_token`
+keeps the stored one, and that back-channel logout ends only the matching
+session(s), rejects replays, stores the IDP `sid` at login and carries the
+WooCommerce logout redirect through the end session endpoint.
 
 ## Translations and RTL
 
