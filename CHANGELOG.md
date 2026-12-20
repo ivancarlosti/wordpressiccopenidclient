@@ -1,3 +1,11 @@
+## [6.2.3](https://github.com/ivancarlosti/wordpressiccopenidclient/compare/v6.2.2...v6.2.3) (2026-12-20)
+
+
+### Bug Fixes
+
+* **claims:** format list claims and keep refresh tokens ([6a10a94](https://github.com/ivancarlosti/wordpressiccopenidclient/commit/6a10a9487bbd2db486bbea6a9e9fa1182f838c7d)), closes [#741](https://github.com/ivancarlosti/wordpressiccopenidclient/issues/741) [#406](https://github.com/ivancarlosti/wordpressiccopenidclient/issues/406)
+* **jwks:** harden key caching, rotation and failure handling ([f0a4ac8](https://github.com/ivancarlosti/wordpressiccopenidclient/commit/f0a4ac8334e1ab1b7e9c4a091dc0ef1ad9fae732)), closes [#744](https://github.com/ivancarlosti/wordpressiccopenidclient/issues/744) [#742](https://github.com/ivancarlosti/wordpressiccopenidclient/issues/742) [#746](https://github.com/ivancarlosti/wordpressiccopenidclient/issues/746)
+
 ## [6.2.2](https://github.com/ivancarlosti/wordpressiccopenidclient/compare/v6.2.1...v6.2.2) (2026-12-17)
 
 ## [6.2.1](https://github.com/ivancarlosti/wordpressiccopenidclient/compare/v6.2.0...v6.2.1) (2026-11-30)
