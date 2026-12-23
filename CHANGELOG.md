@@ -1,3 +1,10 @@
+## [6.3.1](https://github.com/ivancarlosti/wordpressiccopenidclient/compare/v6.3.0...v6.3.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **auth:** let sites keep wp-login.php screens out of Auto Login ([f03e3db](https://github.com/ivancarlosti/wordpressiccopenidclient/commit/f03e3db243a1fa3e522ada243976f3400d5662b3)), closes [#775](https://github.com/ivancarlosti/wordpressiccopenidclient/issues/775)
+
 # [6.3.0](https://github.com/ivancarlosti/wordpressiccopenidclient/compare/v6.2.3...v6.3.0) (2026-12-20)
 
 
