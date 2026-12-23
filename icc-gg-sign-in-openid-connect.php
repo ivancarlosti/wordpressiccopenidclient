@@ -49,6 +49,7 @@ Notes
   - icc_gg_sign_in_openid_connect_modify_token_response_before_validation - modify the token response before validation
   - icc_gg_sign_in_openid_connect_modify_id_token_claim_before_validation - modify the token claim before validation
   - icc_gg_sign_in_openid_connect_new_state_value     - modify the user's state value before it us saved.
+  - icc_gg_sign_in_openid_connect_auto_login_skip_actions - (array) wp-login.php actions that Auto Login and Force Redirect leave alone (default logout, postpass; those two always stay)
 
   Actions
   - icc_gg_sign_in_openid_connect_user_create                     - 2 args: fires when a new user is created by this plugin

@@ -525,6 +525,185 @@ function icc_auto_redirect( $form ) {
 	}
 }
 
+/**
+ * Run the wp-login.php auto-login redirect for a request and report what it did.
+ *
+ * @param array  $settings Settings values.
+ * @param array  $get      Query arguments.
+ * @param array  $post     Form fields.
+ * @param string $pagenow  Current WordPress screen.
+ *
+ * @return string Redirect URL, or 'none' when the request was left alone.
+ */
+function icc_auto_login_redirect( $settings, $get = array(), $post = array(), $pagenow = 'wp-login.php' ) {
+	$saved_pagenow = $GLOBALS['pagenow'];
+	$saved_get = $_GET;
+	$saved_post = $_POST ?? array();
+
+	$GLOBALS['pagenow'] = $pagenow;
+	$_GET = $get;
+	$_POST = $post;
+
+	try {
+		make_login_form( $settings )->handle_redirect_login_type_auto();
+		return 'none';
+	} catch ( RuntimeException $redirect ) {
+		return $redirect->getMessage();
+	} finally {
+		$GLOBALS['pagenow'] = $saved_pagenow;
+		$_GET = $saved_get;
+		$_POST = $saved_post;
+	}
+}
+
+echo "\nAuto login wp-login.php screens:\n";
+
+reset_login_form_storage();
+$auto = array( 'login_type' => 'auto' );
+$button = array( 'login_type' => 'button' );
+$idp = 'https://idp.example.test/authorize?redirect_to=';
+
+assert_same( $idp, icc_auto_login_redirect( $auto ), 'auto login sends the login screen to the IDP' );
+assert_same( $idp, icc_auto_login_redirect( $auto, array( 'action' => 'login' ) ), 'auto login sends action=login to the IDP' );
+assert_same( $idp, icc_auto_login_redirect( $auto, array( 'action' => 'lostpassword' ) ), 'unlisted lost password action is sent to the IDP' );
+assert_same( $idp, icc_auto_login_redirect( $auto, array( 'action' => 'rp' ) ), 'unlisted reset password action is sent to the IDP' );
+assert_same( $idp, icc_auto_login_redirect( $auto, array( 'action' => 'validate_2fa' ) ), 'another plugin action is sent to the IDP' );
+assert_same( $idp, icc_auto_login_redirect( $auto, array( 'action' => '' ) ), 'empty action still redirects' );
+assert_same( $idp, icc_auto_login_redirect( $auto, array( 'action' => array( 'logout' ) ) ), 'array action still redirects' );
+assert_same( $idp, icc_auto_login_redirect( $auto, array( 'checkemail' => 'confirm' ) ), 'check email screen is sent to the IDP by default' );
+assert_same( $idp, icc_auto_login_redirect( $auto, array( 'action' => 'rp', 'key' => 'abc', 'login' => 'admin' ) ), 'reset key screen is sent to the IDP by default' );
+assert_same( 'none', icc_auto_login_redirect( $auto, array( 'action' => 'logout' ) ), 'logout is never redirected' );
+assert_same( 'none', icc_auto_login_redirect( $auto, array( 'action' => 'postpass' ) ), 'post password is never redirected' );
+assert_same( 'none', icc_auto_login_redirect( $auto, array(), array( 'wp-submit' => 'Log In' ) ), 'login form submits are not redirected' );
+assert_same( 'none', icc_auto_login_redirect( $auto, array( 'login-error' => 'bad' ) ), 'login errors keep the login form' );
+assert_same( 'none', icc_auto_login_redirect( $auto, array(), array(), 'index.php' ), 'other screens are not redirected' );
+assert_same( 'none', icc_auto_login_redirect( $button ), 'button login type does not redirect' );
+assert_same( $idp, icc_auto_login_redirect( $button, array( 'force_redirect' => '1' ) ), 'force redirect sends the login screen to the IDP' );
+assert_same( 'none', icc_auto_login_redirect( $button, array( 'force_redirect' => '1', 'action' => 'logout' ) ), 'force redirect leaves logout alone' );
+assert_same( 'none', icc_auto_login_redirect( $auto, array( 'action' => 'logout', 'login-error' => 'bad' ) ), 'logout with a login error is not redirected' );
+assert_same( 'none', icc_auto_login_redirect( $auto, array( 'action' => 'resetpass' ), array( 'wp-submit' => 'Save Password' ) ), 'reset password submits are not redirected' );
+
+// The filter adds actions to leave alone, for both Auto Login and Force Redirect.
+$received = null;
+$calls = 0;
+$callback = function ( $actions ) use ( &$received, &$calls ) {
+	++$calls;
+	$received = $actions;
+	$actions[] = 'lostpassword';
+	$actions[] = 'validate_2fa';
+	return $actions;
+};
+$GLOBALS['icc_test_filters'] = array();
+add_filter( 'icc_gg_sign_in_openid_connect_auto_login_skip_actions', $callback );
+
+assert_same( 'none', icc_auto_login_redirect( $auto, array( 'action' => 'validate_2fa' ) ), 'filtered plugin action is left alone' );
+assert_same( array( 'logout', 'postpass' ), $received, 'filter receives the built-in skip actions' );
+assert_same( 'none', icc_auto_login_redirect( $auto, array( 'action' => 'lostpassword' ) ), 'filtered lost password screen is left alone' );
+assert_same( 'none', icc_auto_login_redirect( $button, array( 'force_redirect' => '1', 'action' => 'validate_2fa' ) ), 'force redirect uses the same skip actions' );
+assert_same( $idp, icc_auto_login_redirect( $auto, array( 'action' => 'rp' ) ), 'actions not added by the filter still redirect' );
+assert_same( $idp, icc_auto_login_redirect( $auto ), 'login screen still redirects with the filter active' );
+assert_same( 4, $calls, 'filter runs only for wp-login.php requests with an action, key or checkemail' );
+
+// The filter runs only when the request could be redirected.
+$calls = 0;
+icc_auto_login_redirect( $button, array( 'action' => 'validate_2fa' ) );
+icc_auto_login_redirect( $auto, array( 'action' => 'validate_2fa' ), array(), 'index.php' );
+assert_same( 0, $calls, 'filter does not run without force_redirect or Auto Login on wp-login.php' );
+icc_auto_login_redirect( $auto, array( 'checkemail' => 'confirm' ) );
+icc_auto_login_redirect( $auto, array( 'key' => 'abc' ) );
+assert_same( 2, $calls, 'filter runs for checkemail and reset key requests' );
+icc_auto_login_redirect( $auto, array( 'action' => 'resetpass' ), array( 'wp-submit' => 'Save Password' ) );
+assert_same( 3, $calls, 'filter runs for form submits with an action' );
+
+// The filter matches the screen WordPress shows and aliases of the same screen.
+$GLOBALS['icc_test_filters'] = array();
+$listed = array();
+$list_callback = function ( $actions ) use ( &$listed ) {
+	return array_merge( $actions, $listed );
+};
+add_filter( 'icc_gg_sign_in_openid_connect_auto_login_skip_actions', $list_callback );
+
+$listed = array( 'checkemail' );
+assert_same( 'none', icc_auto_login_redirect( $auto, array( 'checkemail' => 'confirm' ) ), 'checkemail screen matches checkemail argument' );
+assert_same( 'none', icc_auto_login_redirect( $auto, array( 'action' => 'lostpassword', 'checkemail' => 'confirm' ) ), 'checkemail screen matches with another action' );
+
+$reset_link = array( 'action' => 'rp', 'key' => 'abc', 'login' => 'admin' );
+$listed = array( 'resetpass' );
+assert_same( 'none', icc_auto_login_redirect( $auto, $reset_link ), 'resetpass matches a reset key' );
+$listed = array( 'rp' );
+assert_same( 'none', icc_auto_login_redirect( $auto, $reset_link ), 'rp matches a reset key' );
+
+$listed = array( 'lostpassword' );
+assert_same( $idp, icc_auto_login_redirect( $auto, array( 'checkemail' => 'confirm' ) ), 'unlisted checkemail still redirects' );
+assert_same( $idp, icc_auto_login_redirect( $auto, $reset_link ), 'unlisted reset key still redirects' );
+
+// A checkemail argument wins over a reset key, as in WordPress.
+$listed = array( 'resetpass' );
+assert_same( $idp, icc_auto_login_redirect( $auto, array( 'key' => 'abc', 'checkemail' => 'confirm' ) ), 'checkemail wins over reset key for matching' );
+$listed = array( 'checkemail' );
+assert_same( 'none', icc_auto_login_redirect( $auto, array( 'key' => 'abc', 'checkemail' => 'confirm' ) ), 'checkemail screen matches when both arguments are present' );
+
+// Array values count as present, as in WordPress.
+$listed = array( 'resetpass' );
+assert_same( 'none', icc_auto_login_redirect( $auto, array( 'key' => array( 'abc' ) ) ), 'array reset key counts as present' );
+
+// Force Redirect uses the same list.
+$listed = array( 'checkemail' );
+assert_same( 'none', icc_auto_login_redirect( $button, array( 'force_redirect' => '1', 'checkemail' => 'confirm' ) ), 'force redirect leaves filtered checkemail alone' );
+
+// Names WordPress handles as one screen match each other.
+$listed = array( 'resetpass' );
+assert_same( 'none', icc_auto_login_redirect( $auto, array( 'action' => 'rp' ) ), 'resetpass matches action=rp' );
+$listed = array( 'rp' );
+assert_same( 'none', icc_auto_login_redirect( $auto, array( 'action' => 'resetpass' ) ), 'rp matches action=resetpass' );
+assert_same( 'none', icc_auto_login_redirect( $auto, array( 'key' => 'abc' ) ), 'rp matches a reset key' );
+$listed = array( 'retrievepassword' );
+assert_same( 'none', icc_auto_login_redirect( $auto, array( 'action' => 'lostpassword' ) ), 'retrievepassword matches lostpassword' );
+$listed = array( 'lostpassword' );
+assert_same( 'none', icc_auto_login_redirect( $auto, array( 'action' => 'retrievepassword' ) ), 'lostpassword matches retrievepassword' );
+assert_same( $idp, icc_auto_login_redirect( $auto, array( 'action' => 'rp' ) ), 'listing lostpassword does not match resetpassword' );
+
+// Unknown actions are matched by their own name, not as the login screen.
+$listed = array( 'login' );
+assert_same( $idp, icc_auto_login_redirect( $auto, array( 'action' => 'sso-bypass' ) ), 'action login does not match unknown actions' );
+
+// Built-in logout and postpass cannot be removed by the filter.
+$GLOBALS['icc_test_filters'] = array();
+add_filter( 'icc_gg_sign_in_openid_connect_auto_login_skip_actions', $list_callback );
+$listed = array();
+$empty_callback = fn () => array();
+add_filter( 'icc_gg_sign_in_openid_connect_auto_login_skip_actions', $empty_callback );
+assert_same( 'none', icc_auto_login_redirect( $auto, array( 'action' => 'logout' ) ), 'filter cannot remove logout' );
+assert_same( 'none', icc_auto_login_redirect( $auto, array( 'action' => 'postpass' ) ), 'filter cannot remove postpass' );
+
+// A filter that returns a non-array is ignored.
+$GLOBALS['icc_test_filters'] = array();
+add_filter( 'icc_gg_sign_in_openid_connect_auto_login_skip_actions', fn () => 'validate_2fa' );
+assert_same( $idp, icc_auto_login_redirect( $auto, array( 'action' => 'validate_2fa' ) ), 'non-array filter result is ignored' );
+assert_same( 'none', icc_auto_login_redirect( $auto, array( 'action' => 'logout' ) ), 'built-in skip actions survive a non-array filter result' );
+
+$GLOBALS['icc_test_filters'] = array();
+
+// Keeping the lost password screen working does not bypass Password Login reset blocking.
+$GLOBALS['icc_test_filters'] = array();
+$lost_callback = function ( $actions ) {
+	$actions[] = 'lostpassword';
+	return $actions;
+};
+add_filter( 'icc_gg_sign_in_openid_connect_auto_login_skip_actions', $lost_callback );
+$reset_settings = array(
+	'login_type'           => 'auto',
+	'password_login'       => 'roles',
+	'password_login_roles' => array( 'subscriber' ),
+);
+assert_same( 'none', icc_auto_login_redirect( $reset_settings, array( 'action' => 'lostpassword' ) ), 'site can keep the lost password screen under Auto Login' );
+$blocked_editor = new WP_User( 1, 'editor', array( 'editor' ) );
+$GLOBALS['icc_test_users'][1] = $blocked_editor;
+$reset_blocked = make_login_form( $reset_settings )->block_password_reset( true, $blocked_editor->ID );
+assert_true( $reset_blocked instanceof WP_Error, 'password reset remains blocked for a user who must use OpenID Connect' );
+assert_same( 'password-reset-blocked', $reset_blocked->get_error_code(), 'blocked reset error code is unchanged' );
+$GLOBALS['icc_test_filters'] = array();
+
 if ( $failures > 0 ) {
 	echo "\n{$failures} assertion(s) failed.\n";
 	exit( 1 );

@@ -62,7 +62,9 @@ Expected output ends with `All login form assertions passed.` It checks the
 Password Login rules (linked users, allowed roles, users with no role, no
 distinction between a right and wrong password for blocked accounts, per-login
 Application Password exemption and password reset blocking) and the
-WooCommerce login button, auto-login, logout redirect and hook registration.
+WooCommerce login button, auto-login, logout redirect and hook registration, plus the
+wp-login.php actions that Auto Login and Force Redirect leave alone (including the
+`icc_gg_sign_in_openid_connect_auto_login_skip_actions` filter).
 
 ## Settings loading and sanitization
 
