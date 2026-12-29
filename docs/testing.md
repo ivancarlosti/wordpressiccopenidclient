@@ -76,7 +76,8 @@ distinction between a right and wrong password for blocked accounts, per-login
 Application Password exemption and password reset blocking) and the
 WooCommerce login button, auto-login, logout redirect and hook registration, plus the
 wp-login.php actions that Auto Login and Force Redirect leave alone (including the
-`icc_gg_sign_in_openid_connect_auto_login_skip_actions` filter).
+`icc_gg_sign_in_openid_connect_auto_login_skip_actions` filter). A child process
+without WooCommerce loaded verifies that the checkout block still renders.
 
 ## Settings loading and sanitization
 

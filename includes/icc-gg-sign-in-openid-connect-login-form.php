@@ -302,12 +302,15 @@ class ICC_GG_Sign_In_OpenID_Connect_Login_Form {
 	/**
 	 * The "Returning customer?" message and login button for the checkout page.
 	 *
-	 * Empty for logged in users, or when WooCommerce's checkout login reminder is off.
+	 * Empty for logged in users, when WooCommerce's checkout login reminder is off, or when
+	 * WooCommerce is inactive, since its checkout page and settings outlive it.
 	 *
 	 * @return string
 	 */
 	private function make_checkout_login() {
-		if ( is_user_logged_in() || 'yes' !== get_option( 'woocommerce_enable_checkout_login_reminder' ) ) {
+		if ( is_user_logged_in()
+			|| ! function_exists( 'wc_get_checkout_url' )
+			|| 'yes' !== get_option( 'woocommerce_enable_checkout_login_reminder' ) ) {
 			return '';
 		}
 

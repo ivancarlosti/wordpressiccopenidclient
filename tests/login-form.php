@@ -228,8 +228,10 @@ function wc_get_page_permalink( $page ) {
 	return 'myaccount' === $page ? home_url( '/my-account/' ) : home_url( '/' );
 }
 
-function wc_get_checkout_url() {
-	return home_url( '/checkout/' );
+if ( ! getenv( 'ICC_TEST_NO_WOOCOMMERCE' ) ) {
+	function wc_get_checkout_url() {
+		return home_url( '/checkout/' );
+	}
 }
 
 function home_url( $path = '' ) {
@@ -372,6 +374,24 @@ function reset_login_form_storage() {
 	$_SERVER['REQUEST_METHOD'] = 'GET';
 	$GLOBALS['wp'] = new stdClass();
 	$GLOBALS['wp']->request = '';
+}
+
+if ( getenv( 'ICC_TEST_NO_WOOCOMMERCE' ) ) {
+	echo "Checkout block without WooCommerce:\n";
+	reset_login_form_storage();
+	assert_true( ! function_exists( 'wc_get_checkout_url' ), 'WooCommerce is not loaded' );
+	$GLOBALS['icc_test_options']['woocommerce_enable_checkout_login_reminder'] = 'yes';
+	register_login_form( array( 'woocommerce_login' => 'auto' ) );
+	$block = '';
+	assert_same( $block, apply_filters( 'render_block_woocommerce/checkout', $block ), 'checkout block is unchanged without WooCommerce' );
+
+	if ( $failures > 0 ) {
+		echo "\n{$failures} assertion(s) failed.\n";
+		exit( 1 );
+	}
+
+	echo "\nAll checkout-without-WooCommerce assertions passed.\n";
+	exit( 0 );
 }
 
 echo "Password login:\n";
@@ -703,6 +723,15 @@ $reset_blocked = make_login_form( $reset_settings )->block_password_reset( true,
 assert_true( $reset_blocked instanceof WP_Error, 'password reset remains blocked for a user who must use OpenID Connect' );
 assert_same( 'password-reset-blocked', $reset_blocked->get_error_code(), 'blocked reset error code is unchanged' );
 $GLOBALS['icc_test_filters'] = array();
+
+// A checkout page left behind by a deactivated WooCommerce still renders.
+$child_output = array();
+$child_status = 0;
+exec( 'ICC_TEST_NO_WOOCOMMERCE=1 ' . escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( __FILE__ ) . ' 2>&1', $child_output, $child_status );
+assert_same( 0, $child_status, 'checkout block is unchanged without WooCommerce' );
+if ( 0 !== $child_status ) {
+	echo implode( "\n", $child_output ) . "\n";
+}
 
 if ( $failures > 0 ) {
 	echo "\n{$failures} assertion(s) failed.\n";
