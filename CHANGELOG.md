@@ -1,3 +1,11 @@
+## [6.3.2](https://github.com/ivancarlosti/wordpressiccopenidclient/compare/v6.3.1...v6.3.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **security:** harden dev-only checks and JWKS fallback messaging ([81ea1af](https://github.com/ivancarlosti/wordpressiccopenidclient/commit/81ea1af36219af3a8df0e4d6a9c08face03b6025))
+* **woocommerce:** skip checkout login block when WooCommerce is inactive ([ea5e970](https://github.com/ivancarlosti/wordpressiccopenidclient/commit/ea5e970ff9848b0df755a8ed15f87507b99741d0))
+
 ## [6.3.1](https://github.com/ivancarlosti/wordpressiccopenidclient/compare/v6.3.0...v6.3.1) (2026-12-23)
 
 
