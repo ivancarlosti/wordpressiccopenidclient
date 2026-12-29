@@ -18,7 +18,7 @@ msgstr ""
 "X-Domain: icc-gg-sign-in-openid-connect\n"
 
 #. translators: 1: plugin name, 2: required PHP version, 3: current PHP version.
-#: icc-gg-sign-in-openid-connect.php:111
+#: icc-gg-sign-in-openid-connect.php:112
 #, php-format
 msgid ""
 "%1$s requires PHP %2$s or later. This site runs PHP %3$s, so the plugin has "
@@ -26,34 +26,24 @@ msgid ""
 msgstr ""
 "%1$s 需要 PHP %2$s 或更高版本。此站点运行 PHP %3$s，因此该插件已被停用。"
 
-#: icc-gg-sign-in-openid-connect.php:486
+#: icc-gg-sign-in-openid-connect.php:487
 msgid "Private site"
 msgstr "私有站点"
 
-#: icc-gg-sign-in-openid-connect.php:516
-msgid "ICC.gg Sign-In for OpenID Connect - Security Configuration Required"
-msgstr "ICC.gg Sign-In for OpenID Connect - 需要安全配置"
+#: icc-gg-sign-in-openid-connect.php:517
+msgid "ICC.gg Sign-In for OpenID Connect: JWKS URI recommended"
+msgstr "ICC.gg Sign-In for OpenID Connect：建议配置 JWKS URI"
 
 #. translators: %s is a link to the settings page
-#: icc-gg-sign-in-openid-connect.php:523
+#: icc-gg-sign-in-openid-connect.php:524
 #, php-format
 msgid ""
-"Your OpenID Connect authentication is using an insecure fallback method. You "
-"must configure the <strong>JWKS endpoint</strong> in <a href=\"%s\">plugin "
-"settings</a> as soon as possible."
-msgstr ""
-"您的 OpenID Connect 身份验证正在使用不安全的回退方法。请尽快在<a href=\"%s\">"
-"插件设置</a>中配置 <strong>JWKS 端点</strong>。"
+"No JWKS URI is set, so ID token signatures are not verified. The plugin "
+"relies on the HTTPS connection to the token endpoint instead. Setting the "
+"JWKS URI in the <a href=\"%s\">plugin settings</a> is recommended."
+msgstr "未设置 JWKS URI，因此不会验证 ID 令牌签名。插件改为依赖与令牌端点的 HTTPS 连接。建议在<a href=\"%s\">插件设置</a>中设置 JWKS URI。"
 
-#: icc-gg-sign-in-openid-connect.php:530
-msgid ""
-"The current insecure fallback will be removed in version 3.12.0. After that "
-"update, authentication will fail until the JWKS endpoint is configured."
-msgstr ""
-"当前不安全的回退方法将在 3.12.0 版本中移除。该更新后，在配置 JWKS 端点之前身"
-"份验证将失败。"
-
-#: icc-gg-sign-in-openid-connect.php:533
+#: icc-gg-sign-in-openid-connect.php:531
 msgid "Common JWKS endpoints:"
 msgstr "常见 JWKS 端点："
 
@@ -250,78 +240,78 @@ msgstr "用户声明不正确。"
 msgid "Unauthorized access."
 msgstr "未授权访问。"
 
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:654
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:669
 msgid "User identity is not linked to an existing WordPress user."
 msgstr "用户身份未关联到现有的 WordPress 用户。"
 
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:715
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:730
 msgid "Invalid user."
 msgstr "用户无效。"
 
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:747
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:762
 msgid ""
 "Unable to determine email address from user claim for domain validation."
 msgstr "无法从用户声明中确定用于域验证的电子邮件地址。"
 
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:761
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:776
 msgid "Unable to extract domain from email address."
 msgstr "无法从电子邮件地址中提取域。"
 
 #. translators: %s is the email address or domain that was rejected
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:803
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:818
 #, php-format
 msgid ""
 "Email \"%s\" is not allowed for login. Check the allowed email or domain "
 "restrictions."
 msgstr "不允许使用电子邮件“%s”登录。请检查允许的电子邮件或域限制。"
 
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:988
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1003
 msgid "The logout token is invalid."
 msgstr "注销令牌无效。"
 
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1016
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1031
 msgid "Logout token has already been used."
 msgstr "注销令牌已被使用。"
 
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1224
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1239
 msgid "No appropriate username found."
 msgstr "未找到合适的用户名。"
 
 #. translators: %1$s is the santitized version of the username from the IDP.
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1234
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1249
 #, php-format
 msgid "Username %1$s could not be sanitized."
 msgstr "用户名 %1$s 无法清理。"
 
 #. translators: %1$s is the configured User Claim nickname key.
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1256
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1271
 #, php-format
 msgid "No nickname found in user claim using key: %1$s."
 msgstr "使用密钥在用户声明中未找到昵称：%1$s。"
 
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1394
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1409
 msgid "User claim incomplete."
 msgstr "用户声明不完整。"
 
 #. translators: %s is the claim key that is missing from the user claim.
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1398
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1413
 #, php-format
 msgid "Unable to find key: %s in user_claim"
 msgstr "在 user_claim 中找不到密钥：%s"
 
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1401
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1416
 msgid "Verify OpenID Scope includes a scope with the attributes you need"
 msgstr "请验证 OpenID 范围包含您所需属性的范围"
 
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1501
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1516
 msgid "Bad user claim result."
 msgstr "用户声明结果无效。"
 
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1567
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1582
 msgid "Can not authorize."
 msgstr "无法授权。"
 
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1596
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1611
 msgid "Failed user creation."
 msgstr "用户创建失败。"
 
@@ -402,42 +392,42 @@ msgstr "未配置 JWKS URI。JWT 签名验证需要 JWKS 端点。"
 msgid "JWT verification failed: %s"
 msgstr "JWT 验证失败：%s"
 
-#: includes/icc-gg-sign-in-openid-connect-login-form.php:251
+#: includes/icc-gg-sign-in-openid-connect-login-form.php:319
 msgid "Returning customer?"
 msgstr "老客户？"
 
 #. translators: %s is the text of the OpenID Connect login button.
-#: includes/icc-gg-sign-in-openid-connect-login-form.php:404
+#: includes/icc-gg-sign-in-openid-connect-login-form.php:472
 #, php-format
 msgid "Please log in with the \"%s\" button."
 msgstr "请使用“%s”按钮登录。"
 
-#: includes/icc-gg-sign-in-openid-connect-login-form.php:415
+#: includes/icc-gg-sign-in-openid-connect-login-form.php:483
 msgid "Login with OpenID Connect"
 msgstr "使用 OpenID Connect 登录"
 
-#: includes/icc-gg-sign-in-openid-connect-login-form.php:432
+#: includes/icc-gg-sign-in-openid-connect-login-form.php:500
 msgid "Unknown error."
 msgstr "未知错误。"
 
 #. translators: %1$s is the error code from the IDP.
-#: includes/icc-gg-sign-in-openid-connect-login-form.php:462
+#: includes/icc-gg-sign-in-openid-connect-login-form.php:530
 #, php-format
 msgid "ERROR (%1$s)"
 msgstr "错误 (%1$s)"
 
-#: includes/icc-gg-sign-in-openid-connect-login-form.php:500
+#: includes/icc-gg-sign-in-openid-connect-login-form.php:568
 msgid ""
 "You may be logged in with a different account on the identity provider. "
 "Please logout from the identity provider first, then try again."
 msgstr ""
 "您可能在身份提供程序上使用其他账户登录。请先退出身份提供程序，然后重试。"
 
-#: includes/icc-gg-sign-in-openid-connect-login-form.php:504
+#: includes/icc-gg-sign-in-openid-connect-login-form.php:572
 msgid "Logout from Identity Provider"
 msgstr "从身份提供程序退出登录"
 
-#: includes/icc-gg-sign-in-openid-connect-login-form.php:589
+#: includes/icc-gg-sign-in-openid-connect-login-form.php:657
 msgid "or"
 msgstr "或"
 
@@ -548,7 +538,9 @@ msgstr "WooCommerce 登录"
 msgid ""
 "Add the OpenID Connect login button to the WooCommerce login forms, or with "
 "Auto Login skip the My Account login form."
-msgstr "将 OpenID Connect 登录按钮添加到 WooCommerce 登录表单，或在自动登录时跳过“我的账户”登录表单。"
+msgstr ""
+"将 OpenID Connect 登录按钮添加到 WooCommerce 登录表单，或在自动登录时跳过“我"
+"的账户”登录表单。"
 
 #: includes/icc-gg-sign-in-openid-connect-settings-page.php:282
 msgid "Do not add"
@@ -628,11 +620,11 @@ msgstr "JWKS URI"
 
 #: includes/icc-gg-sign-in-openid-connect-settings-page.php:347
 msgid ""
-"Identity provider JWKS (JSON Web Key Set) endpoint for JWT signature "
-"verification. Usually found at /.well-known/jwks.json"
-msgstr ""
-"身份提供程序 JWKS（JSON Web Key Set）端点，用于 JWT 签名验证。通常位于 /."
-"well-known/jwks.json"
+"The address of your identity provider's signing keys, used to verify ID "
+"token signatures. Recommended. If empty, signatures are not verified, and "
+"the plugin relies on the HTTPS connection to the token endpoint instead. "
+"Usually found at /.well-known/jwks.json"
+msgstr "您的身份提供商签名密钥的地址，用于验证 ID 令牌签名。建议配置。如果留空，则不会验证签名，插件将依赖与令牌端点的 HTTPS 连接。通常位于 /.well-known/jwks.json"
 
 #: includes/icc-gg-sign-in-openid-connect-settings-page.php:354
 msgid "Issuer"
@@ -706,7 +698,10 @@ msgid ""
 "Connect. Application Passwords still work. Blocked users also can't reset "
 "their password, so new blocked users don't get the WordPress \"set your "
 "password\" email."
-msgstr "禁止部分用户使用密码登录，使其必须使用 OpenID Connect 登录。应用程序密码仍然有效。被禁止的用户也无法重置密码，因此新被禁止的用户不会收到 WordPress 的“设置密码”邮件。"
+msgstr ""
+"禁止部分用户使用密码登录，使其必须使用 OpenID Connect 登录。应用程序密码仍然"
+"有效。被禁止的用户也无法重置密码，因此新被禁止的用户不会收到 WordPress 的“设"
+"置密码”邮件。"
 
 #: includes/icc-gg-sign-in-openid-connect-settings-page.php:401
 msgid "Allowed for everyone"
@@ -728,7 +723,9 @@ msgstr "允许使用密码的角色"
 msgid ""
 "Used when Password Login is \"Blocked except for the roles below\". Roles "
 "added later are blocked until ticked here."
-msgstr "当“密码登录”设置为“除以下角色外均禁止”时使用。之后新增的角色在被勾选之前都会被禁止。"
+msgstr ""
+"当“密码登录”设置为“除以下角色外均禁止”时使用。之后新增的角色在被勾选之前都会"
+"被禁止。"
 
 #: includes/icc-gg-sign-in-openid-connect-settings-page.php:413
 msgid "Users with no role"
@@ -912,7 +909,9 @@ msgid ""
 "Log users out of WordPress when the identity provider ends their session, "
 "for example when they log out elsewhere or their account is disabled. Give "
 "the identity provider this back-channel logout URL: %s"
-msgstr "当身份提供商结束会话时（例如用户在其他位置注销或账户被禁用），将用户从 WordPress 注销。请将以下反向通道注销 URL 提供给身份提供商：%s"
+msgstr ""
+"当身份提供商结束会话时（例如用户在其他位置注销或账户被禁用），将用户从 "
+"WordPress 注销。请将以下反向通道注销 URL 提供给身份提供商：%s"
 
 #: includes/icc-gg-sign-in-openid-connect-settings-page.php:518
 msgid "Redirect to the login screen when session is expired"
@@ -1048,43 +1047,43 @@ msgstr "请输入发现 URL。"
 msgid "Invalid discovery URL format."
 msgstr "发现 URL 格式无效。"
 
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:952
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:954
 msgid "Discovery URL must use HTTPS in production environments."
 msgstr "在生产环境中，发现 URL 必须使用 HTTPS。"
 
 #. translators: %s: error message
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:972
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:974
 #, php-format
 msgid "Failed to fetch discovery document: %s"
 msgstr "获取发现文档失败：%s"
 
 #. translators: %d: HTTP status code
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:984
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:986
 #, php-format
 msgid "Discovery document request returned HTTP %d."
 msgstr "发现文档请求返回 HTTP %d。"
 
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:997
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:999
 msgid "Discovery document is not valid JSON."
 msgstr "发现文档不是有效的 JSON。"
 
 #. translators: %s: comma-separated list of missing fields
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1016
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1018
 #, php-format
 msgid "Discovery document is missing required fields: %s"
 msgstr "发现文档缺少必填字段：%s"
 
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1081
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1083
 msgid "Security check failed. Please try again."
 msgstr "安全检查失败。请重试。"
 
 #. translators: 1: discovery document URL, 2: comma-separated list of populated settings fields.
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1112
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1114
 #, php-format
 msgid "Configuration loaded from discovery URL: %1$s. Populated fields: %2$s"
 msgstr "已从发现 URL 加载配置：%1$s。已填充的字段：%2$s"
 
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1127
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1129
 #, php-format
 msgid ""
 "Configuration loaded successfully! %d field was populated. Review the "
@@ -1095,11 +1094,11 @@ msgid_plural ""
 msgstr[0] ""
 "配置加载成功！已填充 %d 个字段。请查看下面的设置，然后单击“保存更改”以应用。"
 
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1153
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1155
 msgid "Quick Setup: Import from Discovery Document"
 msgstr "快速设置：从发现文档导入"
 
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1157
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1159
 msgid ""
 "Auto-populate endpoint settings from your identity provider's OpenID Connect "
 "discovery document. After loading, review the populated fields below and "
@@ -1108,18 +1107,18 @@ msgstr ""
 "从身份提供程序的 OpenID Connect 发现文档自动填充端点设置。加载后，请查看下面"
 "已填充的字段，然后单击“保存更改”以应用。"
 
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1165
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1167
 msgid "Discovery URL"
 msgstr "发现 URL"
 
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1177
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1179
 msgid "Enter your identity provider's OpenID Connect discovery endpoint URL."
 msgstr "输入身份提供程序的 OpenID Connect 发现端点 URL。"
 
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1179
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1181
 msgid "Examples:"
 msgstr "示例："
 
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1190
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1192
 msgid "Load Configuration"
 msgstr "加载配置"

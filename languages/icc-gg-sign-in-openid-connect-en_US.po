@@ -18,7 +18,7 @@ msgstr ""
 "X-Domain: icc-gg-sign-in-openid-connect\n"
 
 #. translators: 1: plugin name, 2: required PHP version, 3: current PHP version.
-#: icc-gg-sign-in-openid-connect.php:111
+#: icc-gg-sign-in-openid-connect.php:112
 #, php-format
 msgid ""
 "%1$s requires PHP %2$s or later. This site runs PHP %3$s, so the plugin has "
@@ -27,35 +27,24 @@ msgstr ""
 "%1$s requires PHP %2$s or later. This site runs PHP %3$s, so the plugin has "
 "been deactivated."
 
-#: icc-gg-sign-in-openid-connect.php:486
+#: icc-gg-sign-in-openid-connect.php:487
 msgid "Private site"
 msgstr "Private site"
 
-#: icc-gg-sign-in-openid-connect.php:516
-msgid "ICC.gg Sign-In for OpenID Connect - Security Configuration Required"
-msgstr "ICC.gg Sign-In for OpenID Connect - Security Configuration Required"
+#: icc-gg-sign-in-openid-connect.php:517
+msgid "ICC.gg Sign-In for OpenID Connect: JWKS URI recommended"
+msgstr "ICC.gg Sign-In for OpenID Connect: JWKS URI recommended"
 
 #. translators: %s is a link to the settings page
-#: icc-gg-sign-in-openid-connect.php:523
+#: icc-gg-sign-in-openid-connect.php:524
 #, php-format
 msgid ""
-"Your OpenID Connect authentication is using an insecure fallback method. You "
-"must configure the <strong>JWKS endpoint</strong> in <a href=\"%s\">plugin "
-"settings</a> as soon as possible."
-msgstr ""
-"Your OpenID Connect authentication is using an insecure fallback method. You "
-"must configure the <strong>JWKS endpoint</strong> in <a href=\"%s\">plugin "
-"settings</a> as soon as possible."
+"No JWKS URI is set, so ID token signatures are not verified. The plugin "
+"relies on the HTTPS connection to the token endpoint instead. Setting the "
+"JWKS URI in the <a href=\"%s\">plugin settings</a> is recommended."
+msgstr "No JWKS URI is set, so ID token signatures are not verified. The plugin relies on the HTTPS connection to the token endpoint instead. Setting the JWKS URI in the <a href=\"%s\">plugin settings</a> is recommended."
 
-#: icc-gg-sign-in-openid-connect.php:530
-msgid ""
-"The current insecure fallback will be removed in version 3.12.0. After that "
-"update, authentication will fail until the JWKS endpoint is configured."
-msgstr ""
-"The current insecure fallback will be removed in version 3.12.0. After that "
-"update, authentication will fail until the JWKS endpoint is configured."
-
-#: icc-gg-sign-in-openid-connect.php:533
+#: icc-gg-sign-in-openid-connect.php:531
 msgid "Common JWKS endpoints:"
 msgstr "Common JWKS endpoints:"
 
@@ -254,26 +243,26 @@ msgstr "Incorrect user claim."
 msgid "Unauthorized access."
 msgstr "Unauthorized access."
 
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:654
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:669
 msgid "User identity is not linked to an existing WordPress user."
 msgstr "User identity is not linked to an existing WordPress user."
 
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:715
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:730
 msgid "Invalid user."
 msgstr "Invalid user."
 
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:747
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:762
 msgid ""
 "Unable to determine email address from user claim for domain validation."
 msgstr ""
 "Unable to determine email address from user claim for domain validation."
 
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:761
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:776
 msgid "Unable to extract domain from email address."
 msgstr "Unable to extract domain from email address."
 
 #. translators: %s is the email address or domain that was rejected
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:803
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:818
 #, php-format
 msgid ""
 "Email \"%s\" is not allowed for login. Check the allowed email or domain "
@@ -282,53 +271,53 @@ msgstr ""
 "Email \"%s\" is not allowed for login. Check the allowed email or domain "
 "restrictions."
 
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:988
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1003
 msgid "The logout token is invalid."
 msgstr "The logout token is invalid."
 
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1016
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1031
 msgid "Logout token has already been used."
 msgstr "Logout token has already been used."
 
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1224
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1239
 msgid "No appropriate username found."
 msgstr "No appropriate username found."
 
 #. translators: %1$s is the santitized version of the username from the IDP.
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1234
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1249
 #, php-format
 msgid "Username %1$s could not be sanitized."
 msgstr "Username %1$s could not be sanitized."
 
 #. translators: %1$s is the configured User Claim nickname key.
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1256
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1271
 #, php-format
 msgid "No nickname found in user claim using key: %1$s."
 msgstr "No nickname found in user claim using key: %1$s."
 
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1394
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1409
 msgid "User claim incomplete."
 msgstr "User claim incomplete."
 
 #. translators: %s is the claim key that is missing from the user claim.
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1398
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1413
 #, php-format
 msgid "Unable to find key: %s in user_claim"
 msgstr "Unable to find key: %s in user_claim"
 
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1401
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1416
 msgid "Verify OpenID Scope includes a scope with the attributes you need"
 msgstr "Verify OpenID Scope includes a scope with the attributes you need"
 
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1501
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1516
 msgid "Bad user claim result."
 msgstr "Bad user claim result."
 
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1567
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1582
 msgid "Can not authorize."
 msgstr "Can not authorize."
 
-#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1596
+#: includes/icc-gg-sign-in-openid-connect-client-wrapper.php:1611
 msgid "Failed user creation."
 msgstr "Failed user creation."
 
@@ -346,7 +335,8 @@ msgstr "Failed to fetch JWKS from identity provider."
 #: includes/icc-gg-sign-in-openid-connect-jwt-validator.php:275
 msgid ""
 "The identity provider's keys have expired and could not be fetched again."
-msgstr "The identity provider's keys have expired and could not be fetched again."
+msgstr ""
+"The identity provider's keys have expired and could not be fetched again."
 
 #. translators: %d is the HTTP response code
 #: includes/icc-gg-sign-in-openid-connect-jwt-validator.php:308
@@ -410,31 +400,31 @@ msgstr ""
 msgid "JWT verification failed: %s"
 msgstr "JWT verification failed: %s"
 
-#: includes/icc-gg-sign-in-openid-connect-login-form.php:251
+#: includes/icc-gg-sign-in-openid-connect-login-form.php:319
 msgid "Returning customer?"
 msgstr "Returning customer?"
 
 #. translators: %s is the text of the OpenID Connect login button.
-#: includes/icc-gg-sign-in-openid-connect-login-form.php:404
+#: includes/icc-gg-sign-in-openid-connect-login-form.php:472
 #, php-format
 msgid "Please log in with the \"%s\" button."
 msgstr "Please log in with the \"%s\" button."
 
-#: includes/icc-gg-sign-in-openid-connect-login-form.php:415
+#: includes/icc-gg-sign-in-openid-connect-login-form.php:483
 msgid "Login with OpenID Connect"
 msgstr "Login with OpenID Connect"
 
-#: includes/icc-gg-sign-in-openid-connect-login-form.php:432
+#: includes/icc-gg-sign-in-openid-connect-login-form.php:500
 msgid "Unknown error."
 msgstr "Unknown error."
 
 #. translators: %1$s is the error code from the IDP.
-#: includes/icc-gg-sign-in-openid-connect-login-form.php:462
+#: includes/icc-gg-sign-in-openid-connect-login-form.php:530
 #, php-format
 msgid "ERROR (%1$s)"
 msgstr "ERROR (%1$s)"
 
-#: includes/icc-gg-sign-in-openid-connect-login-form.php:500
+#: includes/icc-gg-sign-in-openid-connect-login-form.php:568
 msgid ""
 "You may be logged in with a different account on the identity provider. "
 "Please logout from the identity provider first, then try again."
@@ -442,11 +432,11 @@ msgstr ""
 "You may be logged in with a different account on the identity provider. "
 "Please logout from the identity provider first, then try again."
 
-#: includes/icc-gg-sign-in-openid-connect-login-form.php:504
+#: includes/icc-gg-sign-in-openid-connect-login-form.php:572
 msgid "Logout from Identity Provider"
 msgstr "Logout from Identity Provider"
 
-#: includes/icc-gg-sign-in-openid-connect-login-form.php:589
+#: includes/icc-gg-sign-in-openid-connect-login-form.php:657
 msgid "or"
 msgstr "or"
 
@@ -559,7 +549,9 @@ msgstr "WooCommerce Login"
 msgid ""
 "Add the OpenID Connect login button to the WooCommerce login forms, or with "
 "Auto Login skip the My Account login form."
-msgstr "Add the OpenID Connect login button to the WooCommerce login forms, or with Auto Login skip the My Account login form."
+msgstr ""
+"Add the OpenID Connect login button to the WooCommerce login forms, or with "
+"Auto Login skip the My Account login form."
 
 #: includes/icc-gg-sign-in-openid-connect-settings-page.php:282
 msgid "Do not add"
@@ -643,11 +635,11 @@ msgstr "JWKS URI"
 
 #: includes/icc-gg-sign-in-openid-connect-settings-page.php:347
 msgid ""
-"Identity provider JWKS (JSON Web Key Set) endpoint for JWT signature "
-"verification. Usually found at /.well-known/jwks.json"
-msgstr ""
-"Identity provider JWKS (JSON Web Key Set) endpoint for JWT signature "
-"verification. Usually found at /.well-known/jwks.json"
+"The address of your identity provider's signing keys, used to verify ID "
+"token signatures. Recommended. If empty, signatures are not verified, and "
+"the plugin relies on the HTTPS connection to the token endpoint instead. "
+"Usually found at /.well-known/jwks.json"
+msgstr "The address of your identity provider's signing keys, used to verify ID token signatures. Recommended. If empty, signatures are not verified, and the plugin relies on the HTTPS connection to the token endpoint instead. Usually found at /.well-known/jwks.json"
 
 #: includes/icc-gg-sign-in-openid-connect-settings-page.php:354
 msgid "Issuer"
@@ -724,7 +716,11 @@ msgid ""
 "Connect. Application Passwords still work. Blocked users also can't reset "
 "their password, so new blocked users don't get the WordPress \"set your "
 "password\" email."
-msgstr "Block password logins for some users, so they must log in with OpenID Connect. Application Passwords still work. Blocked users also can't reset their password, so new blocked users don't get the WordPress \"set your password\" email."
+msgstr ""
+"Block password logins for some users, so they must log in with OpenID "
+"Connect. Application Passwords still work. Blocked users also can't reset "
+"their password, so new blocked users don't get the WordPress \"set your "
+"password\" email."
 
 #: includes/icc-gg-sign-in-openid-connect-settings-page.php:401
 msgid "Allowed for everyone"
@@ -746,7 +742,9 @@ msgstr "Roles Allowed to Use a Password"
 msgid ""
 "Used when Password Login is \"Blocked except for the roles below\". Roles "
 "added later are blocked until ticked here."
-msgstr "Used when Password Login is \"Blocked except for the roles below\". Roles added later are blocked until ticked here."
+msgstr ""
+"Used when Password Login is \"Blocked except for the roles below\". Roles "
+"added later are blocked until ticked here."
 
 #: includes/icc-gg-sign-in-openid-connect-settings-page.php:413
 msgid "Users with no role"
@@ -943,7 +941,10 @@ msgid ""
 "Log users out of WordPress when the identity provider ends their session, "
 "for example when they log out elsewhere or their account is disabled. Give "
 "the identity provider this back-channel logout URL: %s"
-msgstr "Log users out of WordPress when the identity provider ends their session, for example when they log out elsewhere or their account is disabled. Give the identity provider this back-channel logout URL: %s"
+msgstr ""
+"Log users out of WordPress when the identity provider ends their session, "
+"for example when they log out elsewhere or their account is disabled. Give "
+"the identity provider this back-channel logout URL: %s"
 
 #: includes/icc-gg-sign-in-openid-connect-settings-page.php:518
 msgid "Redirect to the login screen when session is expired"
@@ -1085,43 +1086,43 @@ msgstr "Please enter a discovery URL."
 msgid "Invalid discovery URL format."
 msgstr "Invalid discovery URL format."
 
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:952
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:954
 msgid "Discovery URL must use HTTPS in production environments."
 msgstr "Discovery URL must use HTTPS in production environments."
 
 #. translators: %s: error message
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:972
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:974
 #, php-format
 msgid "Failed to fetch discovery document: %s"
 msgstr "Failed to fetch discovery document: %s"
 
 #. translators: %d: HTTP status code
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:984
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:986
 #, php-format
 msgid "Discovery document request returned HTTP %d."
 msgstr "Discovery document request returned HTTP %d."
 
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:997
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:999
 msgid "Discovery document is not valid JSON."
 msgstr "Discovery document is not valid JSON."
 
 #. translators: %s: comma-separated list of missing fields
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1016
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1018
 #, php-format
 msgid "Discovery document is missing required fields: %s"
 msgstr "Discovery document is missing required fields: %s"
 
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1081
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1083
 msgid "Security check failed. Please try again."
 msgstr "Security check failed. Please try again."
 
 #. translators: 1: discovery document URL, 2: comma-separated list of populated settings fields.
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1112
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1114
 #, php-format
 msgid "Configuration loaded from discovery URL: %1$s. Populated fields: %2$s"
 msgstr "Configuration loaded from discovery URL: %1$s. Populated fields: %2$s"
 
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1127
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1129
 #, php-format
 msgid ""
 "Configuration loaded successfully! %d field was populated. Review the "
@@ -1136,11 +1137,11 @@ msgstr[1] ""
 "Configuration loaded successfully! %d fields were populated. Review the "
 "settings below and click \"Save Changes\" to apply."
 
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1153
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1155
 msgid "Quick Setup: Import from Discovery Document"
 msgstr "Quick Setup: Import from Discovery Document"
 
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1157
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1159
 msgid ""
 "Auto-populate endpoint settings from your identity provider's OpenID Connect "
 "discovery document. After loading, review the populated fields below and "
@@ -1150,18 +1151,18 @@ msgstr ""
 "discovery document. After loading, review the populated fields below and "
 "click \"Save Changes\" to apply."
 
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1165
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1167
 msgid "Discovery URL"
 msgstr "Discovery URL"
 
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1177
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1179
 msgid "Enter your identity provider's OpenID Connect discovery endpoint URL."
 msgstr "Enter your identity provider's OpenID Connect discovery endpoint URL."
 
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1179
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1181
 msgid "Examples:"
 msgstr "Examples:"
 
-#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1190
+#: includes/icc-gg-sign-in-openid-connect-settings-page.php:1192
 msgid "Load Configuration"
 msgstr "Load Configuration"

@@ -567,11 +567,11 @@ class ICC_GG_Sign_In_OpenID_Connect_Client {
 		}
 
 		$this->logger->log(
-			'SECURITY WARNING: JWKS endpoint not configured. JWT signatures are NOT being verified. This is a critical security vulnerability. Configure the JWKS endpoint immediately in Settings > ICC.gg Sign-In for OpenID Connect to secure authentication.',
+			'No JWKS URI is set, so ID token signatures are not verified. The plugin relies on the HTTPS connection to the token endpoint instead, so that endpoint must use HTTPS. Setting the JWKS URI is recommended: Settings > ICC.gg Sign-In for OpenID Connect.',
 			'jwks-not-configured-insecure'
 		);
 
-		// Legacy JWT decoding without signature verification (INSECURE).
+		// OpenID Connect Core 1.0, section 3.1.3.7, step 6: TLS to the token endpoint can stand in for the signature check.
 		$tmp = explode( '.', $token_response['id_token'] );
 
 		if ( ! isset( $tmp[1] ) ) {

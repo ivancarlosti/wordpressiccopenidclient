@@ -512,23 +512,20 @@ class ICC_GG_Sign_In_OpenID_Connect {
 
 		$settings_url = admin_url( 'options-general.php?page=icc-gg-sign-in-openid-connect-settings' );
 		?>
-		<div class="notice notice-error">
+		<div class="notice notice-warning">
 			<p>
-				<strong><?php esc_html_e( 'ICC.gg Sign-In for OpenID Connect - Security Configuration Required', 'icc-gg-sign-in-openid-connect' ); ?></strong>
+				<strong><?php esc_html_e( 'ICC.gg Sign-In for OpenID Connect: JWKS URI recommended', 'icc-gg-sign-in-openid-connect' ); ?></strong>
 			</p>
 			<p>
 				<?php
 				echo wp_kses_post(
 					sprintf(
 						/* translators: %s is a link to the settings page */
-						__( 'Your OpenID Connect authentication is using an insecure fallback method. You must configure the <strong>JWKS endpoint</strong> in <a href="%s">plugin settings</a> as soon as possible.', 'icc-gg-sign-in-openid-connect' ),
+						__( 'No JWKS URI is set, so ID token signatures are not verified. The plugin relies on the HTTPS connection to the token endpoint instead. Setting the JWKS URI in the <a href="%s">plugin settings</a> is recommended.', 'icc-gg-sign-in-openid-connect' ),
 						esc_url( $settings_url )
 					)
 				);
 				?>
-			</p>
-			<p>
-				<?php esc_html_e( 'The current insecure fallback will be removed in version 3.12.0. After that update, authentication will fail until the JWKS endpoint is configured.', 'icc-gg-sign-in-openid-connect' ); ?>
 			</p>
 			<p>
 				<strong><?php esc_html_e( 'Common JWKS endpoints:', 'icc-gg-sign-in-openid-connect' ); ?></strong><br>

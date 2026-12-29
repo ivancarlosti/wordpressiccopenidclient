@@ -344,7 +344,7 @@ class ICC_GG_Sign_In_OpenID_Connect_Settings_Page {
 			),
 			'endpoint_jwks' => array(
 				'title'       => __( 'JWKS URI', 'icc-gg-sign-in-openid-connect' ),
-				'description' => __( 'Identity provider JWKS (JSON Web Key Set) endpoint for JWT signature verification. Usually found at /.well-known/jwks.json', 'icc-gg-sign-in-openid-connect' ),
+				'description' => __( 'The address of your identity provider\'s signing keys, used to verify ID token signatures. Recommended. If empty, signatures are not verified, and the plugin relies on the HTTPS connection to the token endpoint instead. Usually found at /.well-known/jwks.json', 'icc-gg-sign-in-openid-connect' ),
 				'example'     => 'https://example.com/.well-known/jwks.json',
 				'type'        => 'text',
 				'disabled'    => defined( 'OIDC_ENDPOINT_JWKS_URL' ),
@@ -943,8 +943,10 @@ class ICC_GG_Sign_In_OpenID_Connect_Settings_Page {
 		}
 
 		// Require HTTPS except in local development.
-		$is_local_dev = defined( 'WP_DEBUG' ) && WP_DEBUG === true &&
-			( ! defined( 'WP_ENVIRONMENT_TYPE' ) || WP_ENVIRONMENT_TYPE === 'local' );
+		$environment_type = function_exists( 'wp_get_environment_type' )
+			? wp_get_environment_type()
+			: ( defined( 'WP_ENVIRONMENT_TYPE' ) && 'local' === WP_ENVIRONMENT_TYPE ? 'local' : 'production' );
+		$is_local_dev     = defined( 'WP_DEBUG' ) && WP_DEBUG === true && 'local' === $environment_type;
 
 		if ( 'https' !== $parsed_url['scheme'] && ! $is_local_dev ) {
 			return new WP_Error(

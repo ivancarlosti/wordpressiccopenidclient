@@ -673,13 +673,23 @@ foreach ( array(
 }
 
 // 13. Failed response logging keeps multibyte text intact and bounded.
-reset_storage();
-$logger = new ICC_GG_Sign_In_OpenID_Connect_Option_Logger();
-queue_http( array( make_response( str_repeat( 'a', 1023 ) . 'é…', 403 ) ) );
-make_validator( 'https://example.com/jwks', 3600, $logger )->validate_id_token( make_token() );
-$logged_body = $logger->entries[0][0]['body'] ?? '';
-assert_true( 1 === preg_match( '//u', $logged_body ), 'logged body is valid UTF-8' );
-assert_true( strlen( $logged_body ) <= ICC_GG_Sign_In_OpenID_Connect_JWT_Validator::LOGGED_BODY_LENGTH, 'logged body is bounded' );
+$multibyte_bodies = array(
+	'2 bytes, split after 1'     => array( 1023, 'é', 1023 ),
+	'3 bytes, split after 2'     => array( 1022, '…', 1022 ),
+	'4 bytes, split after 3'     => array( 1021, '😀', 1021 ),
+	'3 bytes, ends at the limit' => array( 1021, '…', 1024 ),
+	'4 bytes, ends at the limit' => array( 1020, '😀', 1024 ),
+);
+foreach ( $multibyte_bodies as $label => $case ) {
+	reset_storage();
+	$logger = new ICC_GG_Sign_In_OpenID_Connect_Option_Logger();
+	queue_http( array( make_response( str_repeat( 'a', $case[0] ) . $case[1] . 'bbb', 403 ) ) );
+	make_validator( 'https://example.com/jwks', 3600, $logger )->validate_id_token( make_token() );
+	$logged_body = $logger->entries[0][0]['body'] ?? '';
+	assert_same( $case[2], strlen( $logged_body ), "logged body length is correct ({$label})" );
+	assert_true( 1 === preg_match( '//u', $logged_body ), "logged body is valid UTF-8 ({$label})" );
+	assert_true( strlen( $logged_body ) <= ICC_GG_Sign_In_OpenID_Connect_JWT_Validator::LOGGED_BODY_LENGTH, "logged body is bounded ({$label})" );
+}
 
 // 14. Back-channel logout tokens are verified and their spec claims are enforced.
 reset_storage();

@@ -31,6 +31,10 @@ if ( ! defined( 'HOUR_IN_SECONDS' ) ) {
 if ( ! defined( 'DAY_IN_SECONDS' ) ) {
 	define( 'DAY_IN_SECONDS', 86400 );
 }
+if ( ! defined( 'WP_DEBUG' ) ) {
+	define( 'WP_DEBUG', true );
+}
+$GLOBALS['icc_test_environment_type'] = 'production';
 $GLOBALS['icc_test_user_meta'] = array();
 $GLOBALS['icc_test_user_options'] = array();
 $GLOBALS['icc_test_transients'] = array();
@@ -191,6 +195,10 @@ function wp_parse_url( $url, $component = -1 ) {
 	return -1 === $component ? parse_url( $url ) : parse_url( $url, $component );
 }
 
+function wp_get_environment_type() {
+	return $GLOBALS['icc_test_environment_type'];
+}
+
 class WP_User {
 	public $ID;
 	public $user_login;
@@ -277,6 +285,8 @@ class ICC_GG_Sign_In_OpenID_Connect_Option_Settings {
 	public $redirect_user_back = false;
 	public $endpoint_end_session = '';
 	public $backchannel_logout = false;
+	public $http_request_timeout = '';
+	public $no_sslverify = false;
 
 	public function __construct( $values = array() ) {
 		foreach ( $values as $key => $value ) {
@@ -599,6 +609,30 @@ reset_backchannel_storage();
 $GLOBALS['icc_test_users'][7] = new WP_User( 7, 'normal-user' );
 $woo_wrapper->remember_logged_out_user( 7 );
 assert_same( $account, $woo_wrapper->get_woocommerce_end_session_logout_redirect_url( $account ), 'non-OpenID Connect WooCommerce logout is unchanged' );
+
+echo "\nSSL verify bypass:\n";
+
+// 10. Disable SSL Verify only takes effect in local development with WP_DEBUG on.
+$allowed = new ReflectionMethod( ICC_GG_Sign_In_OpenID_Connect_Client_Wrapper::class, 'is_ssl_verify_bypass_allowed' );
+$allowed->setAccessible( true );
+foreach ( array(
+	'local with debug'        => array( 'local', true, true ),
+	'local without debug'     => array( 'local', false, false ),
+	'development with debug'  => array( 'development', true, false ),
+	'staging with debug'      => array( 'staging', true, false ),
+	'production with debug'   => array( 'production', true, false ),
+) as $label => $case ) {
+	assert_same( $case[2], $allowed->invoke( null, $case[0], $case[1] ), "SSL bypass {$label}" );
+}
+
+$GLOBALS['icc_test_environment_type'] = 'production';
+$ssl_wrapper = make_wrapper( new ICC_GG_Sign_In_OpenID_Connect_Option_Settings( array( 'no_sslverify' => 1 ) ) );
+$request = $ssl_wrapper->alter_request( array(), 'get-authentication-token' );
+assert_true( ! array_key_exists( 'sslverify', $request ), 'outgoing request keeps TLS verification outside local development' );
+
+$GLOBALS['icc_test_environment_type'] = 'local';
+$request = $ssl_wrapper->alter_request( array(), 'get-authentication-token' );
+assert_same( false, $request['sslverify'] ?? null, 'outgoing request disables TLS verification only in local development with debug' );
 
 if ( $failures > 0 ) {
 	echo "\n{$failures} assertion(s) failed.\n";

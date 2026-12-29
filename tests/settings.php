@@ -21,6 +21,11 @@
 
 $GLOBALS['failures'] = 0;
 $GLOBALS['icc_test_options'] = array();
+$GLOBALS['icc_test_environment_type'] = 'production';
+
+if ( ! defined( 'WP_DEBUG' ) ) {
+	define( 'WP_DEBUG', true );
+}
 
 /**
  * Report a strict comparison.
@@ -121,6 +126,42 @@ function disabled( $disabled, $current = true, $display = true ) {
 
 function admin_url( $path = '' ) {
 	return 'https://example.test/wp-admin/' . $path;
+}
+
+function wp_parse_url( $url, $component = -1 ) {
+	return -1 === $component ? parse_url( $url ) : parse_url( $url, $component );
+}
+
+function wp_get_environment_type() {
+	return $GLOBALS['icc_test_environment_type'];
+}
+
+class WP_Error {
+	private $code;
+	private $message;
+	private $data;
+
+	public function __construct( $code = '', $message = '', $data = '' ) {
+		$this->code = $code;
+		$this->message = $message;
+		$this->data = $data;
+	}
+
+	public function get_error_code() {
+		return $this->code;
+	}
+
+	public function get_error_message() {
+		return $this->message;
+	}
+
+	public function get_error_data() {
+		return $this->data;
+	}
+}
+
+function is_wp_error( $thing ) {
+	return $thing instanceof WP_Error;
 }
 
 class ICC_GG_Sign_In_OpenID_Connect_Option_Logger {}
@@ -228,6 +269,14 @@ assert_same( '', $saved['state_time_limit'], 'array posted for a number field is
 $saved = $page->sanitize_settings( array( 'woocommerce_login' => 'auto' ) );
 assert_same( 'auto', $saved['woocommerce_login'], 'offered select value is saved' );
 
+// A JWKS URI filled in by discovery can be cleared, and stays empty.
+update_option( $option_name, array( 'endpoint_jwks' => 'https://example.com/jwks.json' ) );
+$saved = $page->sanitize_settings( array( 'endpoint_jwks' => '' ) );
+update_option( $option_name, $saved );
+$reloaded = new ICC_GG_Sign_In_OpenID_Connect_Option_Settings( array() );
+assert_same( '', $reloaded->endpoint_jwks, 'JWKS URI can be cleared and stays empty' );
+delete_option( $option_name );
+
 echo "\nSettings fields:\n";
 
 $fields = get_settings_fields( $page );
@@ -254,6 +303,13 @@ assert_true( false !== strpos( $output, '<legend class="screen-reader-text"><spa
 assert_true( false !== strpos( $output, 'name="' . $option_name . '[password_login_roles][]"' ), 'checkboxes submit as an array' );
 assert_true( false !== strpos( $output, 'value="editor"' ) && false !== strpos( $output, 'checked=' ), 'saved role is rendered checked' );
 assert_true( false !== strpos( $output, 'value="' . ICC_GG_Sign_In_OpenID_Connect_Login_Form::NO_ROLE . '"' ), 'users with no role checkbox is rendered' );
+
+// Settings are only imported over HTTPS outside local development.
+$fetch_discovery = new ReflectionMethod( $page, 'fetch_discovery_document' );
+$fetch_discovery->setAccessible( true );
+$result = $fetch_discovery->invoke( $page, 'http://idp.example.com/.well-known/openid-configuration' );
+assert_true( $result instanceof WP_Error, 'HTTP discovery URL is rejected outside local development' );
+assert_same( 'discovery-url-not-https', $result->get_error_code(), 'HTTP discovery rejection error code' );
 
 echo "\nEnvironment constants:\n";
 
